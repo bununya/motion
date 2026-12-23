@@ -1,0 +1,87 @@
+{
+  "name": "bununya-motion",
+  "productName": "Motion",
+  "description": "An independent offline block notebook for school",
+  "author": "Bununya",
+  "version": "0.1.0",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "npm run build && electron-builder --mac dir --arm64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "@blocknote/code-block": "^0.59.0",
+    "@blocknote/core": "^0.59.0",
+    "@blocknote/mantine": "^0.59.0",
+    "@blocknote/react": "^0.59.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@mantine/core": "^8.3.18",
+    "@mantine/hooks": "^8.3.18",
+    "@supabase/supabase-js": "^2.121.0",
+    "@types/katex": "^0.16.8",
+    "@types/node": "^22.20.8",
+    "@types/papaparse": "^5.5.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "idb-keyval": "^6.3.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.96.0",
+    "papaparse": "^5.7.2",
+    "playwright": "^1.66.1",
+    "png-to-ico": "^3.0.2",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  },
+  "build": {
+    "appId": "com.bununya.notebook",
+    "productName": "Motion",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/*.cjs",
+      "dist/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "Motion-${version}-Windows-x64-Setup.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "identity": null
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "bununya",
+      "repo": "motion",
+      "releaseType": "release"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+name: Windows release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['package.json']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:win
+      - name: Test packaged notebook and archive Windows x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (!$env:VITE_SUPABASE_ANON_KEY -or !$env:VITE_SUPABASE_URL) { throw 'Missing public project configuration' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = "Motion-$version-Windows-x64-Setup.exe"
+          foreach ($asset in @($setup,"$setup.blockmap","latest.yml","win-unpacked/resources/app-update.yml","win-unpacked/resources/app.asar")) {
+            if (!(Test-Path "release/$asset")) { throw "Missing $asset" }
+          }
+          if (!(Select-String -SimpleMatch $setup -Path release/latest.yml)) { throw "Manifest mismatch" }
+          Move-Item release/win-unpacked Motion
+          $env:TEMP = $env:RUNNER_TEMP
+          $env:TMP = $env:RUNNER_TEMP
+          $app = Start-Process ./Motion/Motion.exe -ArgumentList '--smoke','--disable-gpu' -PassThru -Wait -RedirectStandardOutput desktop.log -RedirectStandardError errors.log
+          Get-Content desktop.log,errors.log
+          if ($app.ExitCode -ne 0 -or !(Test-Path "$env:TEMP/notebook-smoke.png")) { throw 'App smoke test failed' }
+          7z a Motion-Windows-x64.zip Motion
+          if ($LASTEXITCODE -ne 0) { throw 'Archive failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: ${{ runner.temp }}/notebook-smoke.png
+      - name: Stage draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $setup = "release/Motion-$version-Windows-x64-Setup.exe"
+          gh release create "v$version" --draft $setup "$setup.blockmap" release/latest.yml Motion-Windows-x64.zip --target "$env:GITHUB_SHA" --title "Motion $version" --notes "Independent school notebook. Choose the x64 Setup installer or extract the full portable ZIP. Unsigned first preview. See the README for account and calendar setup."
