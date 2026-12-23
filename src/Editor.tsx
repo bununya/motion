@@ -45,15 +45,31 @@ const callout = createReactBlockSpec(
   {
     render: ({ block, editor, contentRef }) => (
       <div className="row callout">
-        <button
-          contentEditable={false}
-          onClick={() => {
-            const icon = prompt("Callout icon", block.props.icon);
-            if (icon) editor.updateBlock(block, { props: { icon } });
-          }}
-        >
-          {block.props.icon}
-        </button>
+        <span contentEditable={false}>
+          <input
+            key={block.props.icon}
+            className="calloutIcon"
+            aria-label="Callout icon"
+            defaultValue={block.props.icon}
+            maxLength={12}
+            disabled={!editor.isEditable}
+            onFocus={(e) => e.currentTarget.select()}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Escape") e.currentTarget.value = block.props.icon;
+              if (e.key === "Enter" || e.key === "Escape") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+            onBlur={(e) => {
+              const icon = e.currentTarget.value.trim();
+              if (icon && editor.isEditable && icon !== block.props.icon)
+                editor.updateBlock(block, { props: { icon } });
+              else e.currentTarget.value = block.props.icon;
+            }}
+          />
+        </span>
         <div ref={contentRef} className="grow" />
       </div>
     ),

@@ -117,6 +117,87 @@ function Updates() {
     </>
   );
 }
+export function WorkspaceForm({ quick = false }: { quick?: boolean }) {
+  const [name, N] = useState(app.space.name),
+    [icon, I] = useState(app.space.icon || "📚");
+
+  const [saving, setSaving] = useState(false);
+  async function save() {
+    const space = app.space;
+    const trimmed = name.trim();
+    if (!space.owner || !trimmed || saving) return;
+    setSaving(true);
+    try {
+      if (space === localSpace) {
+        localStorage.setItem("localName", trimmed);
+        localStorage.setItem("localIcon", icon);
+        localSpace.name = trimmed;
+        localSpace.icon = icon;
+      } else {
+        await rpc("rename", { name: trimmed, icon, space: space.id });
+        app.loadAccount(await rpc("account"));
+      }
+      N(trimmed);
+      if (quick && app.modal === "Rename workspace") app.show();
+      app.toast("Workspace updated");
+    } catch (e) {
+      app.error(e);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <form
+      className={quick ? "stack" : undefined}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <label htmlFor="workspace-name">
+        {quick ? "Workspace name" : <h3>Workspace name</h3>}
+      </label>
+      {!app.space.owner && (
+        <p className="muted">
+          Only the workspace owner can change its name or icon.
+        </p>
+      )}
+      <input
+        id="workspace-name"
+        autoFocus={quick}
+        onFocus={(e) => {
+          if (quick) e.target.select();
+        }}
+        required
+        maxLength={65}
+        disabled={!app.space.owner || saving}
+        value={name}
+        onChange={(e) => N(e.target.value)}
+      />
+      {!quick && (
+        <>
+          <h3>Icon</h3>
+          <p className="muted">Choose an emoji for your workspace.</p>
+          <input
+            className="spaceIcon"
+            aria-label="Workspace icon"
+            maxLength={12}
+            disabled={!app.space.owner || saving}
+            value={icon}
+            onChange={(e) => I(e.target.value)}
+          />
+          <p />
+        </>
+      )}
+      <button
+        className="primary center"
+        disabled={!name.trim() || !app.space.owner || saving}
+      >
+        {saving ? "Saving…" : quick ? "Rename" : "Save changes"}
+      </button>
+    </form>
+  );
+}
 export function Settings() {
   const [tab, T] = useState(app.target || "Preferences"),
     [q, Q] = useState("");
@@ -127,8 +208,6 @@ export function Settings() {
     app.configure({ preferences: { ...p, ...o } });
   const B = (o: Partial<typeof b>) =>
     app.configure({ sidebar: { ...b, ...o } });
-  const [name, N] = useState(app.space.name),
-    [icon, I] = useState(app.space.icon || "📚");
   const nav: Record<string, Record<string, typeof Bell>>[] = [
     {
       Account: {
@@ -151,23 +230,6 @@ export function Settings() {
       },
     },
   ];
-  async function rename() {
-    try {
-      if (app.space === localSpace) {
-        localSpace.name = name.trim();
-        localSpace.icon = icon;
-        localStorage.setItem("localName", name.trim());
-        localStorage.setItem("localIcon", icon);
-        app.emit();
-      } else {
-        await rpc("rename", { name, icon, space: app.space.id });
-        await app.sync();
-      }
-      app.toast("Workspace updated");
-    } catch (e) {
-      app.error(e);
-    }
-  }
   function order(home = false) {
     const list = home ? b.widgets : b.sections,
       hidden = home ? b.off : b.hidden;
@@ -243,7 +305,9 @@ export function Settings() {
                         {text === "Profile"
                           ? app.account?.first
                             ? app.account.first + " " + app.account.last
-                            : "Log in or sign up"
+                            : app.user
+                              ? "Finish profile"
+                              : "Log in or sign up"
                           : text}
                       </button>
                     ),
@@ -363,33 +427,7 @@ export function Settings() {
             )}
             {tab === "General" && (
               <>
-                <h3>Workspace name</h3>
-                <p className="muted">
-                  Your workspace name can be up to 65 characters.
-                </p>
-                <input
-                  disabled={!app.space.owner}
-                  value={name}
-                  onChange={(e) => N(e.target.value)}
-                  maxLength={65}
-                />
-                <h3>Icon</h3>
-                <p className="muted">Choose an emoji for your workspace.</p>
-                <input
-                  className="spaceIcon"
-                  maxLength={12}
-                  disabled={!app.space.owner}
-                  value={icon}
-                  onChange={(e) => I(e.target.value)}
-                />
-                <p />
-                <button
-                  className="primary"
-                  disabled={!name.trim() || !app.space.owner}
-                  onClick={rename}
-                >
-                  Save changes
-                </button>
+                <WorkspaceForm key={app.space.id} />
                 <h3>Storage</h3>
                 <p>
                   {app.space === localSpace

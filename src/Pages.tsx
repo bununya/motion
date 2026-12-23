@@ -222,6 +222,7 @@ export function Menu({ p }: { p: Page }) {
         .map(([text, I, action]) => (
           <button
             key={text}
+            className={I === Trash2 ? "destructive" : undefined}
             onClick={() => {
               app.show();
               action();

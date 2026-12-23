@@ -5,7 +5,8 @@ An independent desktop notebook for school. Built with Electron, React, BlockNot
 ## First run
 
 - On Windows x64, run Setup or extract the entire portable ZIP and open Motion.exe. Use Setup for in-app updates. The portable version still saves data in your Windows profile.
-- Open the workspace menu at the bottom left to log in. Fill in your first and last name and pick a unique username. Choose **New workspace** to sync. The empty starter workspace stays on the device and is visible to anyone using that OS profile.
+- Select **Sign in** in the sidebar and return to Motion after Google opens. Fill in your first and last name and pick a unique username. Choose **New workspace** to sync. The empty starter workspace stays on the device and is visible to anyone using that OS profile.
+- Click the workspace name at the bottom left and choose **Rename workspace**. Owners can also change the icon in **Settings → General**.
 - **Share** in a synced workspace invites a registered @username. Every accepted member can edit **all** pages in that space. For a link, turn on link access and paste the invite in Inbox on the receiving account. Disable link access to stop further joins. Remove existing members separately.
 - Type / in a page to insert blocks. Drag a page onto another to nest it. Drop it on the workspace name to move it to the top level. Search also opens copied page links. Use the page menu for typography, covers, reminders and exports.
 - Tasks collects page checkboxes. A date puts a task on Calendar. The calendar-plus button opens a draft on Google Calendar for you to save. The optional Google connection shows events from your primary calendar while authorized. Reconnect after expiry. Events stay out of shared notes.

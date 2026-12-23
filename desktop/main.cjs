@@ -87,8 +87,13 @@ function login(url) {
         res.end();
         return;
       }
-      res.end("You can close this tab and return to the notebook.");
-      end(code ? null : "Google sign-in did not finish.", code);
+      const ok = code && !u.searchParams.has("error");
+      res.end(
+        ok
+          ? "Return to Motion to finish signing in. You can close this tab."
+          : "Sign-in did not finish. Return to Motion to try again.",
+      );
+      end(ok ? null : "Sign-in did not finish. Please try again.", code);
     };
     let ready = 0;
     for (const host of ["127.0.0.1", "::1"]) {
@@ -165,6 +170,9 @@ app.whenReady().then(() => {
     });
   }
   handle("login", login);
+  // Renderer navigation is blocked, including location.reload(). Only reload
+  // our own window here, without accepting a URL from the renderer.
+  handle("reload-session", () => wc.reload());
   handle("update", (action) => {
     if (action === "check") updates.check();
     if (action === "install") updates.install();

@@ -19,6 +19,7 @@ declare global {
   interface Window {
     desktop?: {
       login: (url: string) => Promise<string>;
+      reloadSession: () => Promise<void>;
       update: (action: string) => Promise<string>;
       print: () => void;
     };
@@ -182,11 +183,12 @@ class Workspace {
       this.prefBase = cache.base;
       this.prefRev = cache.rev;
     }
+    let needsProfile = false;
     if (this.user) {
       try {
         const acct = (await rpc("account")) as Account | null;
         if (acct) this.loadAccount(acct);
-        else this.modal = "Profile";
+        else needsProfile = true;
       } catch (e) {
         this.error(e);
       }
@@ -194,13 +196,17 @@ class Workspace {
     const prev = localStorage.getItem("current-" + this.user);
     const dest = this.account?.spaces.find((s) => s.id === prev && s.accepted);
     await this.switchSpace(dest || local, true);
+    if (location.hash.startsWith("#page=")) this.route();
+    if (needsProfile) this.modal = "Profile";
     if (this.user && sessionStorage.getItem("reset"))
       this.modal = "Reset password";
-    if (location.hash.startsWith("#page=")) this.route();
     window.addEventListener("hashchange", () => this.route());
     cloud?.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") this.show("Reset password");
-      else if ((session?.user.id || "") !== this.user) location.reload();
+      else if ((session?.user.id || "") !== this.user) {
+        if (window.desktop) window.desktop.reloadSession().catch(this.error);
+        else location.reload();
+      }
     });
     setInterval(() => this.sync(), 3500);
   }
@@ -377,10 +383,7 @@ class Workspace {
     const generation = this.generation;
     try {
       const a: Account = await rpc("account", { rev: this.prefRev });
-      if (!a) {
-        if (!this.modal) this.show("Profile");
-        return;
-      }
+      if (!a) return;
       this.loadAccount(a);
       if (!equal(this.prefs, this.prefBase) || this.prefRev === 0) {
         const prefs = this.prefs,

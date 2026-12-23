@@ -79,10 +79,60 @@ export function addTask(name: string, d: string) {
   app.remoteVersions[p.id] = (app.remoteVersions[p.id] || 0) + 1;
   app.emit();
 }
-export function Tasks({ compact = false }: { compact?: boolean }) {
+function TaskEntry({
+  initialDate = "",
+  close,
+}: {
+  initialDate?: string;
+  close?: () => void;
+}) {
   const [name, N] = useState(""),
-    [date, D] = useState(""),
-    [all, A] = useState(false);
+    [date, D] = useState(initialDate);
+  return (
+    <form
+      className="taskEntry"
+      onKeyDown={(e) => {
+        if (close && e.key === "Escape") {
+          e.preventDefault();
+          close();
+        }
+      }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) {
+          addTask(name.trim(), date);
+          N("");
+          close?.();
+        }
+      }}
+    >
+      <input
+        autoFocus={!!close}
+        placeholder="Add a task"
+        required
+        value={name}
+        onChange={(e) => N(e.target.value)}
+      />
+      <input
+        aria-label="Due date"
+        type="date"
+        value={date}
+        onChange={(e) => D(e.target.value)}
+      />
+      <button className="primary">
+        <Plus />
+        Add
+      </button>
+      {close && (
+        <button className="cancelTask" type="button" onClick={close}>
+          Cancel
+        </button>
+      )}
+    </form>
+  );
+}
+export function Tasks({ compact = false }: { compact?: boolean }) {
+  const [all, A] = useState(false);
   const items = tasks()
     .filter((t) => all || !t.done)
     .sort(
@@ -92,35 +142,9 @@ export function Tasks({ compact = false }: { compact?: boolean }) {
     );
   return (
     <>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim()) {
-            addTask(name.trim(), date);
-            N("");
-          }
-        }}
-      >
-        <input
-          placeholder="Add a task"
-          required
-          value={name}
-          onChange={(e) => N(e.target.value)}
-        />
-        <input
-          aria-label="Due date"
-          type="date"
-          value={date}
-          onChange={(e) => D(e.target.value)}
-        />
-        <button className="primary">
-          <Plus />
-          Add
-        </button>
-      </form>
+      <TaskEntry />
       {!compact && (
-        <label className="muted">
+        <label className="row muted">
           <input
             type="checkbox"
             checked={all}
@@ -135,7 +159,7 @@ export function Tasks({ compact = false }: { compact?: boolean }) {
       {items
         .slice(0, compact ? 5 : undefined)
         .map(({ p, b, name, date, done }, i) => (
-          <div className="row task" key={i}>
+          <div className="row task" key={b.id || i}>
             <input
               aria-label={"Complete " + name}
               disabled={p.locked}
@@ -277,6 +301,7 @@ export function Calendar({
   create?: (date: string) => void;
 }) {
   const [date, D] = useState(new Date()),
+    [adding, setAdding] = useState(""),
     [events, E] = useState<Entry[]>([]),
     [error, err] = useState(""),
     [refresh, R] = useState(0);
@@ -386,6 +411,13 @@ export function Calendar({
           <ChevronRight />
         </Btn>
       </div>
+      {adding && (
+        <TaskEntry
+          key={adding}
+          initialDate={adding}
+          close={() => setAdding("")}
+        />
+      )}
       <div className="grid">
         {days.slice(0, 7).map((d) => (
           <small key={day(d)}>
@@ -409,8 +441,7 @@ export function Calendar({
                 title={"Add on " + key}
                 onClick={() => {
                   if (create) return create(key);
-                  const name = prompt("New task for " + key);
-                  if (name?.trim()) addTask(name, key);
+                  setAdding(key);
                 }}
               >
                 {d.getDate()}

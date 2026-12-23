@@ -1344,9 +1344,7 @@ article.covered {
   .task {
     gap: 2px;
   }
-  .task input[type="date"] {
-    width: 112px;
-  }
+
   .calendar > .row {
     flex-wrap: wrap;
   }
@@ -1445,5 +1443,82 @@ article.covered {
   }
   .crumbs .trailMenu {
     left: 30px;
+  }
+}
+
+.app .destructive {
+  color: #ff817b;
+}
+:root[data-theme="Light"] .app .destructive {
+  color: #bd302a;
+}
+.app .destructive:hover,
+.app .destructive:focus-visible {
+  background-color: #f958501a;
+}
+.accountLink {
+  margin: 0 9px 10px;
+  color: var(--ink);
+}
+.accountStatus {
+  overflow-wrap: anywhere;
+}
+.accountStatus svg {
+  color: #53b98b;
+}
+.accountStatus small {
+  margin-top: 6px;
+}
+.workspace > .row,
+.workspace > small {
+  overflow-wrap: anywhere;
+}
+.modal[aria-label="Tasks"] {
+  width: min(680px, 94vw);
+}
+.taskEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  gap: 8px;
+  align-items: stretch;
+  margin-block: 4px;
+}
+.taskEntry > * {
+  min-height: 38px;
+}
+.app :is(.taskEntry, .task) input[type="date"] {
+  min-width: 10.8em;
+  width: auto;
+  flex: none;
+}
+.taskEntry button {
+  justify-content: center;
+}
+@media (max-width: 870px) {
+  .taskEntry {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .taskEntry input:first-child {
+    grid-column: 1/-1;
+  }
+}
+
+.app .callout input.calloutIcon {
+  max-width: 36px;
+  padding: 4px;
+  text-align: center;
+  background: transparent;
+  border-color: transparent;
+}
+.app .callout input.calloutIcon:is(:hover, :focus) {
+  background: var(--hover);
+  border-color: var(--line);
+}
+.taskEntry:has(.cancelTask) {
+  grid-template-columns: minmax(0, 1fr) max-content max-content max-content;
+}
+@media (max-width: 870px) {
+  .taskEntry:has(.cancelTask) {
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
   }
 }

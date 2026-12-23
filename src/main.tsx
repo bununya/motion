@@ -5,6 +5,8 @@ import "./style.css";
 import { useState, useEffect, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  UserRound,
+  LogIn,
   PanelLeft,
   Inbox as Mail,
   SquarePen,
@@ -28,7 +30,7 @@ import {
 import { app, useApp, localSpace } from "./store";
 import { Account, NewSpace, Spaces, People, Inbox } from "./Account";
 import { Label, Icon, Modal, Btn, Row, drag } from "./ui";
-import { Settings, shortcut } from "./Settings";
+import { WorkspaceForm, Settings, shortcut } from "./Settings";
 import { Sheet, Home, Picker, Menu, menu } from "./Pages";
 import { Page, ancestors, noteText } from "./model";
 import { Calendar, Tasks, tasks } from "./Calendar";
@@ -199,6 +201,10 @@ function Sidebar({ toggle }: { toggle: () => void }) {
                     {root && (
                       <button
                         className="root"
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          app.show("Spaces");
+                        }}
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={(e) =>
                           app.move(e.dataTransfer.getData("page"), "")
@@ -254,7 +260,35 @@ function Sidebar({ toggle }: { toggle: () => void }) {
         <SlidersHorizontal />
         Customize sidebar
       </button>
-      <footer className="row">
+      <button
+        className="accountLink"
+        onClick={() => app.show("Profile")}
+        title={app.user ? "Signed in as " + app.email : "Sign in to Motion"}
+      >
+        {app.user ? (
+          <>
+            <UserRound />
+            <span className="cut">
+              {app.account ? "@" + app.account.handle : app.email}
+              <small>
+                {app.account ? "Signed in" : "Signed in · Finish profile"}
+              </small>
+            </span>
+          </>
+        ) : (
+          <>
+            <LogIn />
+            Sign in
+          </>
+        )}
+      </button>
+      <footer
+        className="row"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          app.show("Spaces");
+        }}
+      >
         <button className="grow" onClick={() => app.show("Spaces")}>
           <Icon value={app.space.icon} size={18} />
           <span className="cut">{app.space.name}</span>
@@ -402,6 +436,12 @@ function Overlay() {
           </div>
         )}
       </div>
+    );
+  if (m === "Rename workspace")
+    return (
+      <Modal title={m}>
+        <WorkspaceForm quick />
+      </Modal>
     );
   if (m === "Settings") return <Settings />;
   if (m === "Profile" || m === "Reset password") return <Account />;

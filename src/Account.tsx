@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { app, cloud, rpc, localSpace, Space, endpoint } from "./store";
 import { suggest, ancestors, uid } from "./model";
 import { Modal, Row, Switch, Icon } from "./ui";
-import { Check, Users, Settings, Plus, UserRound } from "lucide-react";
+import { Check, Users, Settings, Plus, UserRound, PenLine } from "lucide-react";
 
 const redirectTo = window.desktop
   ? "http://localhost:3000/"
@@ -56,7 +56,7 @@ export function Account() {
         else location.assign(data.url);
       } else if (mode === "Profile") {
         await rpc("profile", { first, last, handle });
-        await app.sync();
+        app.loadAccount(await rpc("account"));
         app.show(app.account?.spaces.length ? "Spaces" : "New workspace");
       } else if (mode === "Sign up") {
         const result = await cloud.auth.signUp({
@@ -102,7 +102,22 @@ export function Account() {
     }
   }
   return (
-    <Modal title={mode}>
+    <Modal
+      title={mode === "Profile" && !app.account ? "Finish your profile" : mode}
+    >
+      {mode === "Profile" && (
+        <div className="accountStatus">
+          <div className="row">
+            <Check /> Signed in as {app.email}
+          </div>
+          {!app.account && (
+            <small>
+              Save your profile to create or join a synced workspace. Your local
+              pages stay on this device.
+            </small>
+          )}
+        </div>
+      )}
       <form
         className="stack"
         onSubmit={(e) => {
@@ -121,7 +136,10 @@ export function Account() {
               className="outline center"
               onClick={() => submit(true)}
             >
-              <b style={{ color: "#4285f4" }}>G</b> Continue with Google
+              <b aria-hidden="true" style={{ color: "#4285f4" }}>
+                G
+              </b>{" "}
+              Continue with Google
             </button>
             <hr />
           </>
@@ -247,6 +265,11 @@ export function Spaces() {
         </div>
       </div>
       <hr />
+      {app.space.owner && (
+        <button onClick={() => app.show("Rename workspace")}>
+          <PenLine /> Rename workspace
+        </button>
+      )}
       <button onClick={() => app.show("Settings")}>
         <Settings />
         Settings
