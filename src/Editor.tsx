@@ -1,13 +1,13 @@
 import {
   BlockNoteSchema,
   defaultBlockSpecs,
-  filterSuggestionItems,
   insertOrUpdateBlockForSlashMenu,
 } from "@blocknote/core";
 import {
   createCodeBlockSpec,
   createHeadingBlockSpec,
 } from "@blocknote/core/blocks";
+import { SuggestionMenu } from "@blocknote/core/extensions";
 import { en, es } from "@blocknote/core/locales";
 import { codeBlockOptions, syntaxHighlighter } from "@blocknote/code-block";
 import {
@@ -24,6 +24,17 @@ import {
   Lightbulb,
   Link,
   SquareFunction,
+  CalendarDays,
+  CheckSquare,
+  Star,
+  Search,
+  Bell,
+  Smile,
+  PanelLeft,
+  Settings,
+  Image,
+  PenLine,
+  Clock,
   PanelsTopLeft,
   Columns2,
 } from "lucide-react";
@@ -235,7 +246,8 @@ export function Editor({ p }: { p: Page }) {
       editors.delete(p.id);
     };
   }, [editor]);
-  const items = async (query: string) => {
+  const items = (query: string) => {
+    const normalize = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, "");
     const custom = (
       title: string,
       icon: React.ReactElement,
@@ -253,53 +265,205 @@ export function Editor({ p }: { p: Page }) {
           props: { kind },
         }),
       );
-    return filterSuggestionItems(
-      [
-        ...getDefaultReactSlashMenuItems(editor),
-        custom("Page", <File />, "Nest a new page", () => app.add(p.id)),
-        custom("Database", <Table2 />, "New table with multiple views", () =>
-          app.add(p.id, true),
+    const show = (modal: string) => () => app.show(modal, p.id);
+    const insert = (text: string) => () => editor.insertInlineContent(text);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const commands = [
+      ...getDefaultReactSlashMenuItems(editor),
+      custom("New page", <File />, "Nest a new page here", () => app.add(p.id)),
+      custom("Root page", <File />, "Create a top-level page", () => app.add()),
+      custom("Task", <CheckSquare />, "Insert a checkable task", () =>
+        insertOrUpdateBlockForSlashMenu(editor, { type: "checkListItem" }),
+      ),
+      custom("Tasks", <CheckSquare />, "Open the task list", show("Tasks")),
+      custom(
+        "Calendar",
+        <CalendarDays />,
+        "Open the calendar",
+        show("Calendar"),
+      ),
+      custom("Reminder", <Bell />, "Set a page reminder", show("Reminder")),
+      custom(
+        "Today",
+        <CalendarDays />,
+        "Insert today’s date",
+        insert(new Date().toLocaleDateString(lang, { dateStyle: "long" })),
+      ),
+      custom(
+        "Tomorrow",
+        <CalendarDays />,
+        "Insert tomorrow’s date",
+        insert(tomorrow.toLocaleDateString(lang, { dateStyle: "long" })),
+      ),
+      custom(
+        "Time",
+        <Clock />,
+        "Insert the current time",
+        insert(
+          new Date().toLocaleTimeString(lang, {
+            hour: "numeric",
+            minute: "2-digit",
+          }),
         ),
-        custom("Callout", <Lightbulb />, "Highlight an idea", () =>
-          insertOrUpdateBlockForSlashMenu(editor, { type: "callout" }),
-        ),
-        extra("Link to page", <Link />, "Point to a page in this space"),
-        extra("Linked database", <Table2 />, "Show an existing database here"),
-        extra("Columns", <Columns2 />, "Two columns of text"),
-        extra("Equation", <SquareFunction />, "Display math using LaTeX"),
-        extra("Embed", <PanelsTopLeft />, "Show a website in a frame"),
-      ],
-      query,
-    );
+      ),
+      custom("Cover", <Image />, "Choose a page banner", show("Cover")),
+      custom("Icon", <Smile />, "Choose a page emoji", show("Icon")),
+      custom("Rename", <PenLine />, "Rename this page", show("Rename")),
+      custom("Favorite", <Star />, "Toggle favorite", () => app.favorite(p.id)),
+      custom(
+        "Duplicate",
+        <File />,
+        "Duplicate this page and its children",
+        () => app.duplicate(p.id),
+      ),
+      custom("Search", <Search />, "Find a page", () => app.show("Search")),
+      custom("Workspace settings", <Settings />, "Manage this workspace", () =>
+        app.show("Settings", "General"),
+      ),
+      custom("Profile", <Smile />, "Edit your profile", () =>
+        app.show("Profile"),
+      ),
+      custom("Full width", <PanelLeft />, "Toggle full page width", () =>
+        app.patch(p.id, { style: { ...p.style, wide: !p.style.wide } }),
+      ),
+      custom("Database", <Table2 />, "New table with multiple views", () =>
+        app.add(p.id, true),
+      ),
+      custom("Callout", <Lightbulb />, "Highlight an idea", () =>
+        insertOrUpdateBlockForSlashMenu(editor, { type: "callout" }),
+      ),
+      extra("Link to page", <Link />, "Point to a page in this space"),
+      extra("Linked database", <Table2 />, "Show an existing database here"),
+      extra("Columns", <Columns2 />, "Two columns of text"),
+      extra("Equation", <SquareFunction />, "Display math using LaTeX"),
+      extra("Embed", <PanelsTopLeft />, "Show a website in a frame"),
+    ];
+    const aliases: Record<string, string[]> = {
+      newpage: ["page", "subpage", "newsubpage", "childpage"],
+      rootpage: ["toplevel", "newroot"],
+      task: ["todo", "checkbox", "newtask", "checklist"],
+      tasks: ["mytasks", "tasklist"],
+      calendar: ["cal", "schedule"],
+      database: ["db", "newdatabase", "newdb"],
+      linkeddatabase: ["linkdb"],
+      linktopage: ["pagelink"],
+      callout: ["tip", "note", "highlight"],
+      columns: ["cols", "twocolumns"],
+      equation: ["math", "latex"],
+      embed: ["iframe", "website"],
+      today: ["date", "now"],
+      reminder: ["remind", "due"],
+      cover: ["banner", "addcover", "changebanner"],
+      icon: ["emoji", "addicon"],
+      favorite: ["star", "favourite"],
+      workspacesettings: ["settings"],
+      search: ["find"],
+      fullwidth: ["wide"],
+      duplicate: ["copyPage"],
+      rename: ["title"],
+    };
+    const q = normalize(query);
+    return commands
+      .map((item) => {
+        const command = normalize(item.title);
+        const words = [
+          command,
+          ...(aliases[command] || []),
+          ...("aliases" in item ? item.aliases || [] : []),
+        ].map(normalize);
+        const rank = !q
+          ? 0
+          : command === q
+            ? 0
+            : words.includes(q)
+              ? 1
+              : command.startsWith(q)
+                ? 2
+                : words.some((w) => w.startsWith(q))
+                  ? 3
+                  : words.some((w) => w.includes(q))
+                    ? 4
+                    : 5;
+        return {
+          ...item,
+          command,
+          rank,
+          badge:
+            item.group === "Workspace"
+              ? "/" + command
+              : "badge" in item
+                ? item.badge
+                : undefined,
+        };
+      })
+      .filter((item) => item.rank < 5)
+      .sort((a, b) => a.rank - b.rank);
   };
   return (
-    <BlockNoteView
-      editor={editor}
-      editable={!p.locked}
-      theme={
-        document.documentElement.dataset.theme === "Light" ? "light" : "dark"
-      }
-      slashMenu={false}
-      onChange={() => {
-        const current = app.find(p.id);
-        if (!current || current.locked) return;
-        const dates = new Map(
-          flatten(current.blocks)
-            .filter((b) => b.props?.due)
-            .map((b) => [b.id, b.props.due]),
-        );
-        const preserve = (blocks: any[]): any[] =>
-          blocks.map((b) => ({
-            ...b,
-            props: dates.has(b.id)
-              ? { ...b.props, due: dates.get(b.id) }
-              : b.props,
-            children: preserve(b.children || []),
-          }));
-        app.patch(p.id, { blocks: preserve(editor.document) });
+    <div
+      className="editorRoot"
+      onKeyDownCapture={(event) => {
+        if (
+          event.key !== "Tab" ||
+          event.shiftKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey ||
+          event.nativeEvent.isComposing
+        )
+          return;
+        const state = editor.getExtension(SuggestionMenu)?.store.state;
+        if (!state?.show || state.triggerCharacter !== "/" || !state.query)
+          return;
+        const hit = items(state.query)[0];
+        if (!hit) return;
+        const view = editor.prosemirrorView;
+        const { from, empty } = view.state.selection,
+          start = from - state.query.length;
+        if (
+          !empty ||
+          start < 1 ||
+          view.state.doc.textBetween(start - 1, from) !== "/" + state.query
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (hit.command !== state.query)
+          view.dispatch(view.state.tr.insertText(hit.command, start, from));
       }}
     >
-      <SuggestionMenuController triggerCharacter="/" getItems={items} />
-    </BlockNoteView>
+      <BlockNoteView
+        editor={editor}
+        editable={!p.locked}
+        theme={
+          document.documentElement.dataset.theme === "Light" ? "light" : "dark"
+        }
+        slashMenu={false}
+        onChange={() => {
+          const current = app.find(p.id);
+          if (!current || current.locked) return;
+          const dates = new Map(
+            flatten(current.blocks)
+              .filter((b) => b.props?.due)
+              .map((b) => [b.id, b.props.due]),
+          );
+          const preserve = (blocks: any[]): any[] =>
+            blocks.map((b) => ({
+              ...b,
+              props: dates.has(b.id)
+                ? { ...b.props, due: dates.get(b.id) }
+                : b.props,
+              children: preserve(b.children || []),
+            }));
+          app.patch(p.id, { blocks: preserve(editor.document) });
+        }}
+      >
+        <SuggestionMenuController
+          triggerCharacter="/"
+          getItems={async (q) => items(q)}
+        />
+      </BlockNoteView>
+    </div>
   );
 }

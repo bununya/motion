@@ -42,6 +42,35 @@ test("profiles, personal settings, invitations, access revocation and conflictin
   assert.deepEqual((await rpc("account")).prefs, {});
   await assert.rejects(rpc("read", { space }));
   await rpc("accept", { space });
+  const profile = {
+    first: "B",
+    last: "C",
+    handle: "b.c",
+    bio: "Biology",
+    avatar: "data:image/webp;base64,AAAA",
+  };
+  await rpc("profile", profile);
+  const me = await rpc("account");
+  assert.equal(me.avatar, profile.avatar);
+  assert.equal(
+    (await rpc("account", { profileRev: me.profileRev })).avatar,
+    null,
+  );
+  await assert.rejects(
+    rpc("profile", { ...profile, avatar: "https://example.com/picture" }),
+  );
+  await assert.rejects(rpc("profile", { ...profile, bio: "a".repeat(241) }));
+  const member = async () =>
+    (await rpc("members", { space })).find((m) => m.handle === "b.c");
+  await as(a);
+  assert.equal((await member()).bio, null);
+  assert.equal((await member()).avatar, null);
+  await as(b);
+  await rpc("profile", { ...profile, shareProfile: true });
+  await as(a);
+  assert.equal((await member()).bio, profile.bio);
+  assert.equal((await member()).avatar, profile.avatar);
+  await as(b);
   await assert.rejects(rpc("invite", { space, handle: "a.b" }));
   assert.equal(
     await rpc("save", { space, rev: 0, pages: [{ title: "Hello" }] }),
@@ -64,6 +93,38 @@ test("profiles, personal settings, invitations, access revocation and conflictin
   await rpc("link", { space, enabled: false });
   await as(b);
   await assert.rejects(rpc("join", { invite }));
+  const deletion = { space, confirmation: "Class" };
+  await assert.rejects(rpc("delete_workspace", deletion), /denied/);
+  await as(a);
+  const other = await rpc("create", { name: "Class" });
+  const link = await rpc("link", { space, enabled: true });
+  await as(b);
+  await rpc("join", { invite: link });
+  await assert.rejects(rpc("delete_workspace", deletion), /owner/);
+  await as(a);
+  await assert.rejects(rpc("delete_workspace", { space }), /match/);
+  await rpc("rename", { space, name: "Renamed", icon: "📚" });
+  await assert.rejects(rpc("delete_workspace", deletion), /match/);
+  assert.equal((await rpc("read", { space })).pages[0].title, "Hello");
+  assert.equal(
+    await rpc("delete_workspace", { space, confirmation: "Renamed" }),
+    true,
+  );
+  assert.deepEqual(
+    (await rpc("account")).spaces.map((s) => s.id),
+    [other],
+  );
+  await assert.rejects(rpc("read", { space }));
+  await as(b);
+  assert.deepEqual((await rpc("account")).spaces, []);
+  await assert.rejects(rpc("join", { invite: link }));
+  await assert.rejects(rpc("save", { space, rev: 1, pages: [] }));
+  await db.exec("reset role");
+  assert.equal(
+    (await db.query("select * from notebook.members where space=$1", [space]))
+      .rows.length,
+    0,
+  );
   await db.close();
 });
 test("trees, conflict copies and usernames", () => {

@@ -1449,6 +1449,30 @@ article.covered {
 .app .destructive {
   color: #ff817b;
 }
+.deleteSection {
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+  padding-block: 24px;
+  gap: 16px;
+}
+.deleteSection .grow {
+  min-width: min(210px, 100%);
+}
+.deleteWarning {
+  overflow-wrap: anywhere;
+}
+.deleteWarning strong {
+  white-space: pre-wrap;
+}
+.app .deleteConfirm {
+  background: #c13036;
+  color: white;
+  font-weight: 600;
+  padding-inline: 12px;
+}
+.app .deleteConfirm:enabled:hover {
+  background: #ab262e;
+}
 :root[data-theme="Light"] .app .destructive {
   color: #bd302a;
 }
@@ -1521,4 +1545,240 @@ article.covered {
   .taskEntry:has(.cancelTask) {
     grid-template-columns: minmax(0, 1fr) max-content max-content;
   }
+}
+.emoji,
+.emojiGrid button,
+.pattern {
+  font-family:
+    "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif;
+}
+.app .profileBio {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--hover);
+  padding: 9px;
+  resize: vertical;
+  margin-top: 4px;
+}
+.profilePhoto img,
+.profilePhoto span,
+.avatar,
+.memberProfile img {
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.profilePhoto img,
+.profilePhoto span {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  background: var(--focus);
+  font-size: 26px;
+}
+.memberProfile,
+.accountStatus,
+.workspace {
+  overflow-wrap: anywhere;
+}
+.app .modal input[type="checkbox"] {
+  min-height: 0;
+  flex: none;
+}
+.app .modal[aria-label="Icon"] {
+  width: min(555px, 95vw);
+}
+.workspaceEmoji {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 12px;
+  max-width: 555px;
+}
+.settingsBody .primary + .outline {
+  margin-top: 12px;
+}
+.iconPreview {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: var(--hover);
+  flex: none;
+}
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  overflow: auto;
+  align-content: start;
+  gap: 2px;
+  height: clamp(155px, 28vh, 300px);
+  overscroll-behavior: contain;
+}
+.app .emojiGrid button {
+  font-size: 23px;
+  padding: 0;
+  justify-content: center;
+  height: 38px;
+  content-visibility: auto;
+  contain-intrinsic-size: 38px;
+}
+.emojiGrid button[aria-pressed="true"] {
+  background: var(--focus);
+}
+.emojiGrid small {
+  grid-column: 1/-1;
+}
+.emojiSearch select {
+  max-width: 33%;
+}
+.lineIcons {
+  gap: 1px;
+}
+.tints {
+  gap: 6px;
+}
+.app .tints button[aria-pressed],
+.customTint {
+  min-height: 22px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.app .tints button[aria-pressed="true"],
+.customTint:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.customTint input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  max-height: 100%;
+  min-height: 0 !important;
+  max-width: 100% !important;
+}
+.preview,
+.bannerPreview {
+  position: relative;
+}
+.bannerPreview {
+  height: clamp(84px, 15vh, 156px);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.artFrame,
+.artLayer,
+.artTint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-size: cover;
+}
+.artFrame {
+  isolation: isolate;
+}
+.artTint {
+  mix-blend-mode: color;
+  opacity: 0.9;
+}
+.pattern {
+  position: absolute;
+  width: 2950px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-9deg);
+  font-size: 44px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pattern div {
+  height: 90px;
+}
+.pattern div:nth-child(odd) {
+  margin-left: 58px;
+}
+.pattern div > span {
+  display: inline-block;
+  width: 116px;
+  text-align: center;
+}
+.modal[aria-label="Cover"] {
+  gap: 10px;
+  padding: 16px 20px;
+}
+.coverTabs {
+  gap: 4px;
+  font-weight: 520;
+}
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: clamp(168px, 36vh, 435px);
+  padding: 3px;
+}
+.app .galleryGrid button {
+  display: block;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid transparent;
+}
+.galleryGrid button[aria-pressed="true"] {
+  background: var(--focus);
+  border-color: var(--accent);
+}
+.galleryGrid img {
+  display: block;
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 5px;
+  margin-bottom: 6px;
+}
+.galleryGrid button span {
+  font-weight: 550;
+}
+@media (max-width: 620px) {
+  .galleryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .emojiSearch {
+    flex-wrap: wrap;
+  }
+  .emojiSearch .search {
+    min-width: 130px;
+  }
+  .profilePhoto {
+    flex-wrap: wrap;
+  }
+}
+.search.grow {
+  flex: 1;
+}
+.app .emojiSearch .search input {
+  min-height: 0;
+}
+.app .workspaceEmoji .emojiSearch input {
+  max-width: 100%;
+}
+.workspaceEmoji .emojiGrid {
+  height: 200px;
+}
+.memberProfile > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

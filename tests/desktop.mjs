@@ -36,7 +36,9 @@ const auth = {
   token_type: "bearer",
   expires_in: 3600,
 };
-let acct = null;
+let acct = null,
+  copied = [],
+  deletionAttempts = 0;
 for (const restart of [false, true]) {
   const app = await electron.launch({ args: [entry] });
   try {
@@ -57,9 +59,37 @@ for (const restart of [false, true]) {
         const { action, args } = req.postDataJSON();
         if (action === "profile")
           acct = { ...args, spaces: [], prefs: null, rev: 1 };
+        const space = "00000000-0000-0000-0000-000000000002";
+        let result = true;
+        if (action === "account") result = acct;
+        if (action === "create") {
+          copied = args.pages;
+          acct.spaces = [
+            {
+              id: space,
+              name: args.name,
+              icon: args.icon,
+              accepted: true,
+              owner: true,
+              from: acct.handle,
+            },
+          ];
+          result = space;
+        }
+        if (action === "read") result = { rev: 0, pages: copied };
+        if (action === "delete_workspace") {
+          assert.deepEqual(args, { space, confirmation: "Sync test" });
+          deletionAttempts++;
+          if (deletionAttempts === 1)
+            return r.fulfill({
+              status: 400,
+              json: { message: "Test request failed" },
+            });
+          acct.spaces = [];
+        }
         return r.fulfill({
           contentType: "application/json",
-          body: JSON.stringify(action === "account" ? acct : true),
+          body: JSON.stringify(result),
         });
       }
       return r.fulfill({ json: {} });
@@ -85,7 +115,15 @@ for (const restart of [false, true]) {
           document.querySelector('input[placeholder="First name"]')?.value ===
           "Test",
       );
+      await p.getByRole("textbox", { name: "Bio" }).fill("Biology student");
+      await p
+        .locator(".profilePhoto input")
+        .setInputFiles("public/covers/a16568.jpg");
+      await p.locator(".profilePhoto img").waitFor();
       await button("Save profile").click();
+      assert.equal(acct.bio, "Biology student");
+      assert.equal(acct.shareProfile, false);
+      assert.match(acct.avatar, /^data:image\/webp;base64,/);
       await button("Create workspace").waitFor();
       await p.keyboard.press("Escape");
       assert.equal(await p.getByLabel("Page title").inputValue(), "Local test");
@@ -95,6 +133,32 @@ for (const restart of [false, true]) {
       .getByText("@test.user", { exact: false })
       .waitFor();
     if (restart) {
+      await p.locator("aside .avatar").waitFor();
+      await p.locator(".accountLink").click();
+      assert.equal(
+        await p.getByRole("textbox", { name: "Bio" }).inputValue(),
+        "Biology student",
+      );
+      await button("Remove").click();
+      await button("Save profile").click();
+      await p.locator(".modal").waitFor({ state: "hidden" });
+      assert.equal(acct.avatar, "");
+      await button("Workspace settings").click();
+      await button("Sync this workspace").click();
+      await p.getByPlaceholder("Workspace name").fill("Sync test");
+      assert.equal(copied.length, 0);
+      await button("Sync workspace").click();
+      await p.locator("footer").getByText("Sync test").waitFor();
+      assert.equal(copied[0].title, "Local test");
+      await button("Workspace settings").click();
+      await button("Delete workspace").click();
+      await p.getByLabel("Confirm workspace name").fill("Sync test");
+      await button("Delete workspace").click();
+      await p.getByText("Test request failed").waitFor();
+      await button("Delete workspace").click();
+      await p.locator("footer").getByText("My workspace").waitFor();
+      assert.equal(acct.spaces.length, 0);
+      assert.equal(await p.getByLabel("Page title").inputValue(), "Local test");
       await p.locator("footer button").first().click();
       await button("Log out").click();
       await button("Sign in").waitFor();

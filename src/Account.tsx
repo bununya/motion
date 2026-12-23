@@ -11,6 +11,45 @@ const check = (res: { error: any }) => {
   if (res.error) throw res.error;
 };
 export function Account() {
+  const [bio, setBio] = useState(app.account?.bio || "");
+  const [avatar, setAvatar] = useState(app.account?.avatar || "");
+  const [shareProfile, setShare] = useState(app.account?.shareProfile ?? false);
+  async function picture(file: File) {
+    wait(true);
+    err("");
+    try {
+      if (
+        !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
+        file.size > 12 * 1024 * 1024
+      )
+        throw Error("Choose a PNG, JPEG or WebP up to 12 MB.");
+      const bitmap = await createImageBitmap(file);
+      const size = Math.min(bitmap.width, bitmap.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      canvas
+        .getContext("2d")!
+        .drawImage(
+          bitmap,
+          (bitmap.width - size) / 2,
+          (bitmap.height - size) / 2,
+          size,
+          size,
+          0,
+          0,
+          256,
+          256,
+        );
+      bitmap.close();
+      const src = canvas.toDataURL("image/webp", 0.82);
+      if (src.length > 100000) throw Error("Choose a smaller picture.");
+      setAvatar(src);
+    } catch (e: any) {
+      err(e.message);
+    } finally {
+      wait(false);
+    }
+  }
   const [mode, setMode] = useState(
     app.modal === "Reset password"
       ? "Reset password"
@@ -55,9 +94,22 @@ export function Account() {
           );
         else location.assign(data.url);
       } else if (mode === "Profile") {
-        await rpc("profile", { first, last, handle });
+        const firstSave = !app.account;
+        await rpc("profile", {
+          first,
+          last,
+          handle,
+          bio,
+          avatar,
+          shareProfile,
+        });
         app.loadAccount(await rpc("account"));
-        app.show(app.account?.spaces.length ? "Spaces" : "New workspace");
+        if (firstSave)
+          app.show(app.account?.spaces.length ? "Spaces" : "New workspace");
+        else {
+          app.show();
+          app.toast("Profile saved");
+        }
       } else if (mode === "Sign up") {
         const result = await cloud.auth.signUp({
           email,
@@ -144,6 +196,38 @@ export function Account() {
             <hr />
           </>
         )}
+        {mode === "Profile" && (
+          <div className="row profilePhoto">
+            {avatar ? (
+              <img src={avatar} alt="Profile picture" />
+            ) : (
+              <span>{(first[0] || "•").toUpperCase()}</span>
+            )}
+            <label className="upload outline">
+              Change picture
+              <input
+                hidden
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) picture(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {avatar && (
+              <button
+                className="destructive"
+                type="button"
+                onClick={() => setAvatar("")}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        )}
         {personal && (
           <>
             <div className="row">
@@ -204,6 +288,29 @@ export function Account() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+        )}
+        {mode === "Profile" && (
+          <>
+            <label>
+              Bio
+              <textarea
+                className="profileBio"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                rows={3}
+                placeholder="A little about you"
+                maxLength={240}
+              />
+            </label>
+            <label className="row">
+              <input
+                type="checkbox"
+                checked={shareProfile}
+                onChange={(e) => setShare(e.target.checked)}
+              />
+              Show my bio and picture to workspace members
+            </label>
+          </>
         )}
         {error && <p role="status">{error}</p>}
         <button className="primary center" disabled={busy}>
@@ -270,9 +377,9 @@ export function Spaces() {
           <PenLine /> Rename workspace
         </button>
       )}
-      <button onClick={() => app.show("Settings")}>
+      <button onClick={() => app.show("Settings", "General")}>
         <Settings />
-        Settings
+        Workspace settings
       </button>
       <button onClick={() => app.show("Share")}>
         <Users />
@@ -291,6 +398,7 @@ export function Spaces() {
         <button key={s.id} onClick={() => app.switchSpace(s).catch(app.error)}>
           <Icon value={s.icon} /> <span className="cut">{s.name}</span>
           <i />
+          <small>{s === localSpace ? "Local" : "Synced"}</small>
           {app.space.id === s.id && <Check />}
         </button>
       ))}
@@ -309,7 +417,8 @@ export function Spaces() {
   );
 }
 export function NewSpace() {
-  const [name, N] = useState(""),
+  const sync = app.modal === "Sync this workspace" && app.space === localSpace;
+  const [name, N] = useState(sync ? localSpace.name : ""),
     [copy, C] = useState(app.modal === "Share" && !!app.current),
     [busy, B] = useState(false);
   if (!app.account) return <Account />;
@@ -317,23 +426,43 @@ export function NewSpace() {
     B(true);
     try {
       const root = app.active;
-      const branch = copy
-        ? app.visible.filter((p) =>
-            ancestors(app.pages, p.id).some((a) => a.id === root),
-          )
-        : [];
+      const branch = sync
+        ? app.visible
+        : copy
+          ? app.visible.filter((p) =>
+              ancestors(app.pages, p.id).some((a) => a.id === root),
+            )
+          : [];
       const ids = new Map(branch.map((p) => [p.id, uid()]));
       const pages = branch.map((p) => ({
         ...p,
         id: ids.get(p.id),
         parent: ids.get(p.parent) || "",
+        blocks: JSON.parse(
+          JSON.stringify(p.blocks, (key, value) =>
+            key === "data" && ids.has(value) ? ids.get(value) : value,
+          ),
+        ),
+        db: p.db && {
+          ...p.db,
+          views: p.db.views.map((view) => ({
+            ...view,
+            order: view.order.map((id) => ids.get(id) ?? id),
+          })),
+        },
       }));
-      const id = await rpc("create", { name, pages });
+      const id = await rpc("create", {
+        name,
+        pages,
+        icon: sync ? localSpace.icon : undefined,
+      });
       const acct = await rpc("account");
       app.loadAccount(acct);
       await app.switchSpace(acct.spaces.find((s: Space) => s.id === id));
-      if (pages.length) app.go(ids.get(root)!);
-      app.show("Share");
+      if (ids.has(root)) app.go(ids.get(root)!);
+      if (sync)
+        app.toast("Synced workspace created. Your local copy is separate.");
+      else app.show("Share");
     } catch (e) {
       app.error(e);
     } finally {
@@ -341,7 +470,12 @@ export function NewSpace() {
     }
   }
   return (
-    <Modal title="New workspace">
+    <Modal
+      title={sync ? "Sync this workspace" : "New workspace"}
+      close={() => {
+        if (!busy) app.show();
+      }}
+    >
       <form
         className="stack"
         onSubmit={(e) => {
@@ -350,7 +484,9 @@ export function NewSpace() {
         }}
       >
         <small>
-          Create a synced space. Only you have access until you invite someone.
+          {sync
+            ? `Upload ${app.visible.length} active pages, including tasks and attachments, to your account. Motion will open the synced workspace. The local copy and Trash stay on this device. Future changes sync only in the new workspace.`
+            : "Create a synced space. Only you have access until you invite someone."}
         </small>
         <input
           autoFocus
@@ -360,7 +496,7 @@ export function NewSpace() {
           value={name}
           onChange={(e) => N(e.target.value)}
         />
-        {app.current && (
+        {!sync && app.current && (
           <label>
             <input
               type="checkbox"
@@ -371,13 +507,20 @@ export function NewSpace() {
           </label>
         )}
         <button className="primary center" disabled={busy || !name.trim()}>
-          Create workspace
+          {sync ? (busy ? "Syncing…" : "Sync workspace") : "Create workspace"}
         </button>
       </form>
     </Modal>
   );
 }
-type Member = { me: boolean; handle: string; name: string; accepted: boolean };
+type Member = {
+  me: boolean;
+  handle: string;
+  name: string;
+  accepted: boolean;
+  avatar?: string;
+  bio?: string;
+};
 export function People() {
   const [members, M] = useState<Member[]>([]),
     [handle, H] = useState("");
@@ -463,8 +606,14 @@ export function People() {
           key={m.handle}
           label={
             <>
-              {m.name}
-              <small>@{m.handle}</small>
+              <span className="row memberProfile">
+                {m.avatar && <img alt="" src={m.avatar} />}
+                <span>
+                  {m.name}
+                  <small>@{m.handle}</small>
+                  {m.bio && <small>{m.bio}</small>}
+                </span>
+              </span>
             </>
           }
         >

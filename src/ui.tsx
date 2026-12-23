@@ -1,4 +1,11 @@
-import { useEffect, useState, ReactNode, ButtonHTMLAttributes } from "react";
+import "@fontsource/noto-color-emoji";
+import {
+  useId,
+  useEffect,
+  useState,
+  ReactNode,
+  ButtonHTMLAttributes,
+} from "react";
 import {
   X,
   FileText,
@@ -35,6 +42,48 @@ export const icons = {
   Camera,
   Flag,
 };
+// Map luminance to shades of the chosen color while retaining detail.
+export function EmojiPaint({
+  color,
+  children,
+}: {
+  color?: string;
+  children: ReactNode;
+}) {
+  const id = useId().replaceAll(":", "");
+  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return <>{children}</>;
+  const shades = [1, 3, 5].map(
+    (i) => parseInt(color.slice(i, i + 2), 16) / 255,
+  );
+  return (
+    <>
+      <svg aria-hidden width="0" height="0" style={{ position: "absolute" }}>
+        <defs>
+          <filter id={id} colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              {[...shades].map((v, i) => {
+                const Fn = (["feFuncR", "feFuncG", "feFuncB"] as const)[i];
+                return (
+                  <Fn
+                    key={i}
+                    type="table"
+                    tableValues={["0", v * 0.62, v, v + 0.45 * (1 - v)].join(
+                      " ",
+                    )}
+                  />
+                );
+              })}
+            </feComponentTransfer>
+          </filter>
+        </defs>
+      </svg>
+      <span style={{ filter: "url(#" + id + ")", display: "inline-block" }}>
+        {children}
+      </span>
+    </>
+  );
+}
 export function Icon({
   value = "",
   size = 17,
@@ -43,6 +92,12 @@ export function Icon({
   size?: number;
 }) {
   const [type, name, color] = value.split("|");
+  if (type === "emoji")
+    return (
+      <span className="emoji" style={{ fontSize: size }}>
+        <EmojiPaint color={color}>{name}</EmojiPaint>
+      </span>
+    );
   if (type === "icon" && Object.hasOwn(icons, name)) {
     const I = icons[name as keyof typeof icons];
     return <I size={size} color={color} />;

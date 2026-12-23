@@ -17,10 +17,12 @@ import {
   Inbox as Mail,
   Home,
   RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { app, rpc, localSpace } from "./store";
 import { defaults, reorder, Style } from "./model";
-import { Switch, Select, Color, Row, Btn } from "./ui";
+import { IconLibrary } from "./Decor";
+import { Switch, Select, Color, Row, Btn, Modal, Icon } from "./ui";
 import { People, Inbox } from "./Account";
 import { Connect } from "./Calendar";
 export function PageStyle({
@@ -121,6 +123,7 @@ export function WorkspaceForm({ quick = false }: { quick?: boolean }) {
   const [name, N] = useState(app.space.name),
     [icon, I] = useState(app.space.icon || "📚");
 
+  const [picking, pick] = useState(false);
   const [saving, setSaving] = useState(false);
   async function save() {
     const space = app.space;
@@ -178,14 +181,28 @@ export function WorkspaceForm({ quick = false }: { quick?: boolean }) {
         <>
           <h3>Icon</h3>
           <p className="muted">Choose an emoji for your workspace.</p>
-          <input
-            className="spaceIcon"
+          <button
+            type="button"
+            className="outline"
             aria-label="Workspace icon"
-            maxLength={12}
             disabled={!app.space.owner || saving}
-            value={icon}
-            onChange={(e) => I(e.target.value)}
-          />
+            onClick={() => pick(!picking)}
+          >
+            <Icon value={icon} size={36} />
+            {picking ? "Cancel" : "Change icon"}
+          </button>
+          {picking && (
+            <div className="workspaceEmoji">
+              <IconLibrary
+                workspace
+                initial={icon}
+                save={(v) => {
+                  I(v);
+                  pick(false);
+                }}
+              />
+            </div>
+          )}
           <p />
         </>
       )}
@@ -196,6 +213,64 @@ export function WorkspaceForm({ quick = false }: { quick?: boolean }) {
         {saving ? "Saving…" : quick ? "Rename" : "Save changes"}
       </button>
     </form>
+  );
+}
+export function DeleteWorkspace() {
+  const [workspace] = useState(() => ({ ...app.space }));
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const close = () => {
+    if (!app.deleting) app.show("Settings", "General");
+  };
+  const valid =
+    workspace.owner &&
+    workspace.id === app.space.id &&
+    workspace.name === app.space.name &&
+    confirmation === workspace.name;
+  return (
+    <Modal title="Delete workspace?" close={close}>
+      <p className="deleteWarning">
+        {workspace.id === localSpace.id
+          ? "This permanently deletes all local pages, tasks and items in Trash for everyone using this device profile. Motion will create an empty local workspace. Synced workspaces are unaffected."
+          : "This permanently deletes all pages, tasks and items in Trash for every member. All invitations will stop working. Your other workspaces are unaffected."}
+      </p>
+      <label htmlFor="confirmSpace" className="deleteWarning">
+        Type <strong>{workspace.name}</strong> to confirm. This cannot be
+        undone.
+      </label>
+      <input
+        autoFocus
+        id="confirmSpace"
+        aria-label="Confirm workspace name"
+        autoComplete="off"
+        spellCheck={false}
+        value={confirmation}
+        disabled={app.deleting}
+        onChange={(e) => {
+          setConfirmation(e.target.value);
+          setError("");
+        }}
+      />
+      {error && <p role="alert">{error}</p>}
+      <div className="row wrap">
+        <i />
+        <button className="outline" disabled={app.deleting} onClick={close}>
+          Cancel
+        </button>
+        <button
+          className="deleteConfirm"
+          disabled={!valid || app.deleting}
+          onClick={() =>
+            app
+              .deleteWorkspace(workspace.id, confirmation)
+              .catch((e) => setError(e.message))
+          }
+        >
+          <Trash2 />
+          {app.deleting ? "Deleting…" : "Delete workspace"}
+        </button>
+      </div>
+    </Modal>
   );
 }
 export function Settings() {
@@ -434,12 +509,38 @@ export function Settings() {
                     ? "This notebook is stored on this device. Anyone using this device profile can open it."
                     : "All members can edit this workspace. Changes sync when connected."}
                 </p>
+                {app.space === localSpace && (
+                  <button
+                    className="primary"
+                    onClick={() => app.show("Sync this workspace")}
+                  >
+                    Sync this workspace
+                  </button>
+                )}
                 <button
                   className="outline"
                   onClick={() => app.show("New workspace")}
                 >
                   Create a synced workspace
                 </button>
+                {app.space.owner && (
+                  <div className="deleteSection row wrap">
+                    <div className="grow deleteWarning">
+                      <b>{app.space.name}</b>
+                      <small>
+                        {app.space === localSpace
+                          ? "Permanently remove this workspace from this device."
+                          : "Permanently remove this workspace for all members."}
+                      </small>
+                    </div>
+                    <button
+                      className="outline destructive"
+                      onClick={() => app.show("Delete workspace")}
+                    >
+                      <Trash2 /> Delete workspace
+                    </button>
+                  </div>
+                )}
               </>
             )}
             {tab === "People" && <People />}

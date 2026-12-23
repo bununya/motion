@@ -1,3 +1,4 @@
+import { CoverArt, CoverLibrary, IconLibrary } from "./Decor";
 import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import {
   Smile,
@@ -29,25 +30,12 @@ import {
   Page,
   Style,
   ancestors,
-  imageUrl,
   flatten,
   textOf,
   noteText,
   dateLabel,
-  cleanUrl,
 } from "./model";
-import {
-  Btn,
-  Icon,
-  Label,
-  Modal,
-  Upload,
-  icons,
-  Switch,
-  Color,
-  download,
-  drag,
-} from "./ui";
+import { Btn, Icon, Label, Modal, Switch, download, drag } from "./ui";
 import { app } from "./store";
 import { PageStyle } from "./Settings";
 import { Editor, editors } from "./Editor";
@@ -62,78 +50,17 @@ export function copyLink(p: Page) {
 function apply(p: Page, patch: Partial<Style>) {
   app.patch(p.id, { style: { ...p.style, ...patch } });
 }
-const covers = ["ice", "dusk", "mist", "bloom", "sand", "night"];
 export function Picker({ p }: { p: Page }) {
-  const [url, U] = useState(""),
-    [color, C] = useState("#afafaf");
-  const icon = app.modal === "Icon";
-  function choose(v: string) {
-    apply(p, icon ? { icon: v } : { cover: v, position: 50 });
-    app.show();
-  }
+  if (app.modal === "Cover") return <CoverLibrary p={p} />;
   return (
-    <Modal title={app.modal}>
-      <div className="row">
-        <Upload set={choose} />
-        <i />
-        <button onClick={() => choose("")}>Remove</button>
-      </div>
-      {icon ? (
-        <>
-          <div className="wrap row">
-            {Array.from(
-              "📚📕📗📘📄📝✏📎💼🗃📌📍🎓🏠💡📷🎧🏆🎯🎉🚀🌐⚡🔥💧🐟🐈🐾🌱🌸🍊🍋🌙🌊⛰🧠💻📅📊🔬🧪🧬✅💜⭐",
-            ).map((emoji) => (
-              <button key={emoji} onClick={() => choose(emoji)}>
-                <Icon value={emoji} size={24} />
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <input
-              placeholder="Or paste an emoji"
-              maxLength={12}
-              value={url}
-              onChange={(e) => U(e.target.value)}
-            />
-            <button onClick={() => choose(url)}>Use</button>
-          </div>
-          <hr />
-          <Color value={color} set={C} />
-          <div className="row wrap">
-            {Object.keys(icons).map((k) => (
-              <Btn
-                title={k}
-                key={k}
-                onClick={() => choose(["icon", k, color].join("|"))}
-              >
-                <Icon value={"icon|" + k + "|" + color} size={22} />
-              </Btn>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="covers">
-            {covers.map((k) => (
-              <Btn key={k} title={k} className={k} onClick={() => choose(k)} />
-            ))}
-          </div>
-          <div className="row">
-            <input
-              value={url}
-              onChange={(e) => U(e.target.value)}
-              placeholder="https://…"
-            />
-            <button
-              disabled={!cleanUrl(url)}
-              onClick={() => choose(cleanUrl(url))}
-            >
-              Use link
-            </button>
-          </div>
-        </>
-      )}
+    <Modal title="Icon">
+      <IconLibrary
+        initial={p.style.icon}
+        save={(icon) => {
+          apply(p, { icon });
+          app.show();
+        }}
+      />
     </Modal>
   );
 }
@@ -442,12 +369,8 @@ export function Sheet({ p, peek = false }: { p: Page; peek?: boolean }) {
       <div className="paper">
         {s.cover && (
           <div
-            className={"cover " + (covers.includes(s.cover) ? s.cover : "")}
+            className="cover"
             style={{
-              backgroundImage: imageUrl(s.cover)
-                ? 'url("' + imageUrl(s.cover) + '")'
-                : undefined,
-              backgroundPosition: "center " + s.position + "%",
               cursor: positioning ? "grab" : "auto",
             }}
             onPointerDown={(e) => {
@@ -459,6 +382,7 @@ export function Sheet({ p, peek = false }: { p: Page; peek?: boolean }) {
                 );
             }}
           >
+            <CoverArt look={s} />
             {!p.locked && (
               <div className={"row " + (positioning ? "shown" : "")}>
                 <button onClick={() => app.show("Cover", p.id)}>

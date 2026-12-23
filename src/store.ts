@@ -1,4 +1,4 @@
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { useSyncExternalStore } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -80,6 +80,10 @@ export type Space = {
   from: string;
 };
 type Account = {
+  avatar: string | null;
+  profileRev: number;
+  bio: string;
+  shareProfile: boolean;
   first: string;
   last: string;
   handle: string;
@@ -114,7 +118,8 @@ class Workspace {
   version = 0;
   generation = 0;
   remoteVersions: Record<string, number> = {};
-  private busy = false;
+  private syncing?: Promise<void>;
+  deleting = false;
   private rev = -1;
   private base: Page[] = [];
   private prefRev = -1;
@@ -211,6 +216,7 @@ class Workspace {
     setInterval(() => this.sync(), 3500);
   }
   route() {
+    if (this.deleting) return;
     const [, space, id] =
       location.hash.match(/^#page=([\w-]+)\/([\w-]+)/) || [];
     if (id === "home" || !location.hash) {
@@ -226,6 +232,8 @@ class Workspace {
     }
   }
   loadAccount(a: Account) {
+    if (a.avatar === null && a.profileRev === this.account?.profileRev)
+      a.avatar = this.account?.avatar ?? "";
     this.account = a;
     this.space =
       a.spaces.find((s) => s.id === this.space.id && s.accepted) || this.space;
@@ -247,11 +255,15 @@ class Workspace {
     }
   }
   async switchSpace(space: Space, initial = false) {
+    if (this.deleting) return;
     if (!initial && this.space !== local) {
       await this.sync();
       if (!equal(this.pages, this.base))
         throw Error("Wait for this space to finish syncing first.");
     }
+    await this.openSpace(space, initial);
+  }
+  private async openSpace(space: Space, initial = false) {
     const cache = await get<Cache>(
       "data-" + space.id + "-" + (space === local ? "guest" : this.user),
     );
@@ -278,6 +290,67 @@ class Workspace {
     this.active = this.visible.some((p) => p.id === wanted) ? wanted : "";
     if (!initial) history.replaceState(null, "", location.href.split("#")[0]);
     this.emit();
+  }
+  async deleteWorkspace(id: string, confirmation: string) {
+    if (this.deleting) return;
+    this.deleting = true;
+    this.emit();
+    try {
+      // Drain the last sync so it cannot write deleted pages back to the cache.
+      await this.syncing;
+      const space = this.space;
+      if (
+        space.id !== id ||
+        !space.owner ||
+        !confirmation ||
+        confirmation !== space.name
+      )
+        throw Error(
+          "Workspace changed. Reopen settings and confirm its current name.",
+        );
+      const cache = this.cacheKey;
+      let cacheFailed = false;
+      if (space === local) {
+        await del(cache);
+        local.name =
+          space.name === "My workspace" ? "Local workspace" : "My workspace";
+        local.icon = "📚";
+        localStorage.setItem("localName", local.name);
+        localStorage.removeItem("localIcon");
+      } else {
+        if (
+          (await rpc("delete_workspace", { space: id, confirmation })) !== true
+        )
+          throw Error(
+            "Motion could not confirm deletion. Check your connection.",
+          );
+        if (this.account)
+          this.account.spaces = this.account.spaces.filter((s) => s.id !== id);
+        await del(cache).catch(() => {
+          cacheFailed = true;
+        });
+      }
+      const removed = new Set(this.pages.map((p) => p.id));
+      const last = { ...this.prefs.last };
+      delete last[id];
+      this.prefs = {
+        ...this.prefs,
+        last,
+        recent: this.prefs.recent.filter((p) => !removed.has(p)),
+        favorites: this.prefs.favorites.filter((p) => !removed.has(p)),
+      };
+      this.savePrefs();
+      this.syncStatus = "";
+      await this.openSpace(local);
+      this.toast(
+        cacheFailed
+          ? "Workspace deleted. The local cache could not be cleared."
+          : "Workspace deleted",
+      );
+    } finally {
+      this.deleting = false;
+      this.emit();
+    }
   }
   savePrefs() {
     set(this.prefKey, {
@@ -377,12 +450,19 @@ class Workspace {
   get pending() {
     return this.space !== local && !equal(this.pages, this.base);
   }
-  async sync() {
-    if (!this.user || this.busy) return;
-    this.busy = true;
+  sync() {
+    if (!this.user || this.deleting) return;
+    return (this.syncing ??= this.syncOnce().finally(() => {
+      this.syncing = undefined;
+    }));
+  }
+  private async syncOnce() {
     const generation = this.generation;
     try {
-      const a: Account = await rpc("account", { rev: this.prefRev });
+      const a: Account = await rpc("account", {
+        rev: this.prefRev,
+        profileRev: this.account?.profileRev,
+      });
       if (!a) return;
       this.loadAccount(a);
       if (!equal(this.prefs, this.prefBase) || this.prefRev === 0) {
@@ -398,9 +478,8 @@ class Workspace {
       if (this.space !== local) {
         const space = this.space.id;
         if (!a.spaces.some((s) => s.id === space && s.accepted)) {
-          this.base = this.pages;
-          this.space = local;
-          await this.switchSpace(local);
+          await del(this.cacheKey).catch(this.error);
+          await this.openSpace(local);
           this.toast("Space access ended.");
           return;
         }
@@ -439,7 +518,6 @@ class Workspace {
     } catch (e: any) {
       this.syncStatus = "Sync paused · " + e.message;
     } finally {
-      this.busy = false;
       this.emit();
     }
   }

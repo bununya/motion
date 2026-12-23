@@ -45,11 +45,11 @@ try {
   await click("Page menu");
   await outside();
   assert.equal(await p.locator(".pop").count(), 0);
-  await click("Settings");
+  await click("Workspace settings");
   await click("Notifications");
   await outside();
   assert.equal(await p.locator(".settings").count(), 0);
-  await click("Settings");
+  await click("Workspace settings");
   await click("Sidebar");
   await esc();
 
@@ -126,7 +126,7 @@ try {
   await p.setViewportSize({ width: 580, height: 730 });
   await click("Hide sidebar");
   await click("Show sidebar");
-  await click("Settings");
+  await click("Workspace settings");
   await esc();
   assert.deepEqual(errors, []);
   console.log(

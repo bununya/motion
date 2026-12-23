@@ -6,6 +6,8 @@ export type Style = {
   backlinks: boolean;
   icon: string;
   cover: string;
+  tint?: string;
+  mono?: boolean;
   position: number;
 };
 export const style: Style = {

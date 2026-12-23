@@ -1,3 +1,4 @@
+import { CoverArt } from "./Decor";
 import { useState } from "react";
 import {
   Plus,
@@ -444,16 +445,9 @@ export function Db({ p }: { p: Page }) {
           !table &&
           v.kind !== "List" &&
           (r.style.cover ? (
-            <div
-              className={"preview " + r.style.cover.slice(0, 8)}
-              style={{
-                backgroundImage:
-                  r.style.cover.startsWith("data:") ||
-                  r.style.cover.startsWith("https:")
-                    ? 'url("' + r.style.cover + '")'
-                    : undefined,
-              }}
-            />
+            <div className="preview">
+              <CoverArt look={r.style} />
+            </div>
           ) : (
             <small className="cut">{noteText(r).slice(0, 90)}</small>
           ))}

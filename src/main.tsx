@@ -30,7 +30,7 @@ import {
 import { app, useApp, localSpace } from "./store";
 import { Account, NewSpace, Spaces, People, Inbox } from "./Account";
 import { Label, Icon, Modal, Btn, Row, drag } from "./ui";
-import { WorkspaceForm, Settings, shortcut } from "./Settings";
+import { WorkspaceForm, DeleteWorkspace, Settings, shortcut } from "./Settings";
 import { Sheet, Home, Picker, Menu, menu } from "./Pages";
 import { Page, ancestors, noteText } from "./model";
 import { Calendar, Tasks, tasks } from "./Calendar";
@@ -231,9 +231,9 @@ function Sidebar({ toggle }: { toggle: () => void }) {
                           <Table2 />
                           New database
                         </button>
-                        <button onClick={() => app.show("Settings")}>
+                        <button onClick={() => app.show("Settings", "General")}>
                           <Gear />
-                          Settings
+                          Workspace settings
                         </button>
                         <button onClick={() => app.show("Trash")}>
                           <Trash2 />
@@ -267,7 +267,11 @@ function Sidebar({ toggle }: { toggle: () => void }) {
       >
         {app.user ? (
           <>
-            <UserRound />
+            {app.account?.avatar ? (
+              <img className="avatar" src={app.account.avatar} alt="" />
+            ) : (
+              <UserRound />
+            )}
             <span className="cut">
               {app.account ? "@" + app.account.handle : app.email}
               <small>
@@ -411,8 +415,11 @@ function Overlay() {
         ) : m === "Library" ? (
           <div className="pop library">
             {["Search", "Calendar", "Tasks", "Trash", "Settings"].map((s) => (
-              <button key={s} onClick={() => app.show(s)}>
-                {s}
+              <button
+                key={s}
+                onClick={() => app.show(s, s === "Settings" ? "General" : "")}
+              >
+                {s === "Settings" ? "Workspace settings" : s}
               </button>
             ))}
           </div>
@@ -444,8 +451,13 @@ function Overlay() {
       </Modal>
     );
   if (m === "Settings") return <Settings />;
+  if (m === "Delete workspace") return <DeleteWorkspace />;
   if (m === "Profile" || m === "Reset password") return <Account />;
-  if (m === "New workspace" || (m === "Share" && app.space === localSpace))
+  if (
+    m === "New workspace" ||
+    m === "Sync this workspace" ||
+    (m === "Share" && app.space === localSpace)
+  )
     return <NewSpace />;
   if (m === "Search" || m === "Move to") return <SearchBox p={p} />;
   if ((m === "Icon" || m === "Cover") && p) return <Picker p={p} />;
@@ -587,6 +599,7 @@ function App() {
         } else if (innerWidth < 760) H(true);
         return;
       }
+      if (app.modal === "Delete workspace") return;
       const action = Object.entries(app.prefs.keys).find(
         ([, v]) => v === shortcut(e),
       )?.[0];

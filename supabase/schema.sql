@@ -8,6 +8,11 @@ create table if not exists notebook.people (
  handle text unique not null check(handle ~ '^[a-z0-9][a-z0-9_.]{2,29}$'),
  prefs jsonb not null default '{}', rev bigint not null default 0
 );
+alter table notebook.people
+ add column if not exists bio text not null default '' check(length(bio)<=240),
+ add column if not exists avatar text not null default '' check(length(avatar)<=100000 and (avatar='' or avatar ~ '^data:image/webp;base64,[A-Za-z0-9+/]+=*$')),
+ add column if not exists share_profile boolean not null default false,
+ add column if not exists profile_rev bigint not null default 0;
 create table if not exists notebook.spaces (
  id uuid primary key default gen_random_uuid(), owner_id uuid not null references notebook.people on delete cascade,
  name text not null check(length(trim(name)) between 1 and 80),
@@ -27,13 +32,18 @@ declare
 begin
  if u is null then raise exception 'Please sign in'; end if;
  if action='profile' then
-   insert into notebook.people(id,first_name,last_name,handle)
-    values (u,trim(args->>'first'),trim(args->>'last'),lower(args->>'handle'))
-    on conflict(id) do update set first_name=excluded.first_name,last_name=excluded.last_name,handle=excluded.handle;
+   insert into notebook.people as p(id,first_name,last_name,handle,bio,avatar,share_profile)
+    values (u,trim(args->>'first'),trim(args->>'last'),lower(args->>'handle'),
+      coalesce(args->>'bio',''),coalesce(args->>'avatar',''),coalesce((args->>'shareProfile')::boolean,false))
+    on conflict(id) do update set first_name=excluded.first_name,last_name=excluded.last_name,handle=excluded.handle,
+      bio=coalesce(args->>'bio',p.bio),avatar=coalesce(args->>'avatar',p.avatar),
+      share_profile=coalesce((args->>'shareProfile')::boolean,p.share_profile),profile_rev=p.profile_rev+1;
    return 'true';
  end if;
  if action='account' then
    select jsonb_build_object('first',p.first_name,'last',p.last_name,'handle',p.handle,'rev',p.rev,
+    'bio',p.bio,'shareProfile',p.share_profile,'profileRev',p.profile_rev,
+    'avatar',case when p.profile_rev=(args->>'profileRev')::bigint then null else p.avatar end,
     'prefs',case when p.rev=(args->>'rev')::bigint then null else p.prefs end,
     'spaces',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'name',a.name,'icon',a.icon,'invite',case when a.owner_id=u then a.invite end,'owner',a.owner_id=u,
       'from',o.handle,'accepted',m.accepted) order by a.name,a.id)
@@ -46,7 +56,7 @@ begin
    return result;
  end if;
  if action='create' then
-   insert into notebook.spaces(owner_id,name,pages) values (u,trim(args->>'name'),coalesce(args->'pages','[]')) returning id into s;
+   insert into notebook.spaces(owner_id,name,pages,icon) values (u,trim(args->>'name'),coalesce(args->'pages','[]'),left(coalesce(args->>'icon','📚'),64)) returning id into s;
    insert into notebook.members values(s,u,true);
    return to_jsonb(s);
  end if;
@@ -77,13 +87,20 @@ begin
    update notebook.spaces set pages=args->'pages',rev=rev+1 where id=s and rev=(args->>'rev')::bigint returning to_jsonb(rev) into result;
    return result;
  elsif action='members' then
-   select jsonb_agg(jsonb_build_object('handle',p.handle,'name',p.first_name||' '||p.last_name,'accepted',m.accepted,'me',p.id=u))
+   select jsonb_agg(jsonb_build_object('handle',p.handle,'name',p.first_name||' '||p.last_name,'accepted',m.accepted,'me',p.id=u,
+     'bio',case when m.accepted and p.share_profile then p.bio end,
+     'avatar',case when m.accepted and p.share_profile then p.avatar end))
      into result from notebook.members m join notebook.people p on m.person=p.id where m.space=s and (own or m.accepted);
    return result;
  end if;
- if not own then raise exception 'Only the space owner can manage access'; end if;
- if action='rename' then
-   update notebook.spaces set name=trim(args->>'name'),icon=left(args->>'icon',16) where id=s;
+ if own is not true then raise exception 'Only the space owner can manage access'; end if;
+ if action='delete_workspace' then
+   delete from notebook.spaces
+     where id=s and owner_id=u and name=(args->>'confirmation');
+   if not found then raise exception 'Workspace name changed or does not match. Check the name and try again.'; end if;
+   return 'true';
+ elsif action='rename' then
+   update notebook.spaces set name=trim(args->>'name'),icon=left(args->>'icon',64) where id=s;
    return 'true';
  elsif action='link' then
    update notebook.spaces set invite=case when (args->>'enabled')::boolean then gen_random_uuid() end where id=s returning to_jsonb(invite) into result;
