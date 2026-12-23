@@ -1,6 +1,8 @@
 import { CoverArt, CoverLibrary, IconLibrary } from "./Decor";
 import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import {
+  Eye,
+  EyeOff,
   Smile,
   Image,
   Lock,
@@ -66,6 +68,29 @@ export function Picker({ p }: { p: Page }) {
 }
 export function Menu({ p }: { p: Page }) {
   const [q, Q] = useState("");
+  const visible = app.bannerIconVisible(p.id);
+  if (app.modal === "Banner icon") {
+    return (
+      <div className="pop" style={{ top: anchor.y, left: anchor.x }}>
+        <button
+          autoFocus
+          aria-pressed={visible}
+          onClick={() => {
+            app.setBannerIcon(p.id, !visible);
+            app.show();
+          }}
+        >
+          {visible ? <EyeOff /> : <Eye />}
+          Toggle banner icon
+        </button>
+        {!p.locked && (
+          <button onClick={() => app.show("Icon", p.id)}>
+            <Smile /> Edit icon
+          </button>
+        )}
+      </div>
+    );
+  }
   const editor = editors.get(p.id);
   const actions: [string, any, () => void][] = [
     ["Copy link", Link, () => copyLink(p)],
@@ -135,6 +160,13 @@ export function Menu({ p }: { p: Page }) {
       </div>
       {!q && (
         <>
+          {p.style.icon && (
+            <Switch
+              label="Show banner icon"
+              value={visible}
+              set={(value) => app.setBannerIcon(p.id, value)}
+            />
+          )}
           {!p.locked && <PageStyle s={p.style} change={(o) => apply(p, o)} />}
           <Switch
             label="Lock page"
@@ -168,7 +200,7 @@ export function Menu({ p }: { p: Page }) {
   );
 }
 let anchor = { x: 0, y: 0 };
-export function menu(e: React.MouseEvent, p: Page) {
+export function menu(e: React.MouseEvent, p: Page, banner = false) {
   e.preventDefault();
   e.stopPropagation();
   const rect = e.currentTarget.getBoundingClientRect();
@@ -183,12 +215,12 @@ export function menu(e: React.MouseEvent, p: Page) {
     y: Math.max(
       6,
       Math.min(
-        innerHeight - 690,
+        innerHeight - (banner ? 110 : 690),
         e.type === "contextmenu" ? e.clientY : rect.bottom + 4,
       ),
     ),
   };
-  app.show("Menu", p.id);
+  app.show(banner ? "Banner icon" : "Menu", p.id);
 }
 function WorkspaceTrail() {
   const [hover, show] = useState(false);
@@ -351,6 +383,7 @@ export function Sheet({ p, peek = false }: { p: Page; peek?: boolean }) {
   const [positioning, R] = useState(false);
   const s = p.style,
     parent = app.find(p.parent);
+  const showIcon = app.bannerIconVisible(p.id);
   const children = app.visible.filter((x) => x.parent === p.id);
   const back = app.visible.filter((x) =>
     flatten(x.blocks).some((b) => b.type === "tool" && b.props.data === p.id),
@@ -370,11 +403,12 @@ export function Sheet({ p, peek = false }: { p: Page; peek?: boolean }) {
         {s.cover && (
           <div
             className="cover"
+            onContextMenu={s.icon ? (e) => menu(e, p, true) : undefined}
             style={{
               cursor: positioning ? "grab" : "auto",
             }}
             onPointerDown={(e) => {
-              if (positioning)
+              if (positioning && e.button === 0)
                 drag(e, (_, dy) =>
                   apply(p, {
                     position: Math.max(0, Math.min(100, s.position - dy / 2)),
@@ -404,17 +438,24 @@ export function Sheet({ p, peek = false }: { p: Page; peek?: boolean }) {
           }
         >
           <div className="pageTitle">
-            {s.icon && (
+            {s.icon && showIcon && (
               <Btn
-                title="Edit icon"
-                disabled={p.locked}
+                title={p.locked ? "Banner icon" : "Edit icon"}
                 className="pageIcon"
-                onClick={() => app.show("Icon", p.id)}
+                onContextMenu={(e) => menu(e, p, true)}
+                onClick={(e) =>
+                  p.locked ? menu(e, p, true) : app.show("Icon", p.id)
+                }
               >
                 <Icon value={s.icon} size={72} />
               </Btn>
             )}
             <div className="row hover">
+              {s.icon && !showIcon && (
+                <button onClick={() => app.setBannerIcon(p.id, true)}>
+                  <Eye /> Show banner icon
+                </button>
+              )}
               {!p.locked && (
                 <>
                   {!s.icon && (

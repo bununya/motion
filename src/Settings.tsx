@@ -277,6 +277,7 @@ export function Settings() {
   const [tab, T] = useState(app.target || "Preferences"),
     [q, Q] = useState("");
   const { appearance: a, preferences: p, sidebar: b, keys, page } = app.prefs;
+  const openPage = app.find(app.peek) ?? app.current;
   const A = (o: Partial<typeof a>) =>
     app.configure({ appearance: { ...a, ...o } });
   const P = (o: Partial<typeof p>) =>
@@ -598,6 +599,31 @@ export function Settings() {
             )}
             {tab === "Pages" && (
               <>
+                <h3>Banner icons</h3>
+                <p className="muted">
+                  Show the large icon above page titles. This only changes your
+                  view. Sidebar icons stay visible.
+                </p>
+                <Switch
+                  label="Show banner icons by default"
+                  value={app.prefs.showBannerIcons}
+                  set={(showBannerIcons) => app.configure({ showBannerIcons })}
+                />
+                {openPage?.style.icon && (
+                  <Switch
+                    label="Show banner icon on this page"
+                    value={app.bannerIconVisible(openPage.id)}
+                    set={(visible) => app.setBannerIcon(openPage.id, visible)}
+                  />
+                )}
+                {Object.keys(app.prefs.bannerIconOverrides).length > 0 && (
+                  <button
+                    className="outline"
+                    onClick={() => app.configure({ bannerIconOverrides: {} })}
+                  >
+                    Use default on all pages
+                  </button>
+                )}
                 <h3>Default style for new pages</h3>
                 <PageStyle
                   s={page}

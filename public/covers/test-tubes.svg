@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 500">
+  <defs>
+    <linearGradient id="glass">
+      <stop stop-color="#968466" stop-opacity=".35"/><stop offset=".12" stop-color="white" stop-opacity=".9"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity="0"/><stop offset=".84" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6f5339" stop-opacity=".36"/>
+    </linearGradient>
+    <g id="tube">
+      <rect x="-63" y="-360" width="126" height="800" rx="63" fill="currentColor"/>
+      <ellipse rx="63" ry="10" fill="currentColor" stroke="#392f2d" stroke-opacity=".22" stroke-width="3"/>
+      <ellipse rx="63" ry="10" fill="white" opacity=".28"/>
+      <rect x="-64" y="-495" width="128" height="495" fill="#f7efdb"/>
+      <ellipse rx="63" ry="10" fill="currentColor"/>
+      <rect x="-70" y="-560" width="140" height="1008" rx="70" fill="url(#glass)" stroke="#433a33" stroke-width="3"/>
+      <path d="M-44 -190V225" stroke="white" stroke-width="9" opacity=".55"/>
+      <path d="M30 -100H60M44 -70H60M44 -40H60M44 -10H60M30 20H60M44 50H60M44 80H60M44 110H60M30 140H60" stroke="#433a33" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect width="1800" height="500" fill="#f7efdb"/>
+  <g transform="skewX(-12) translate(50)">
+    <use href="#tube" x="0" y="208" color="#d54c39"/><use href="#tube" x="200" y="137" color="#ed8040"/>
+    <use href="#tube" x="400" y="196" color="#ebab3d"/><use href="#tube" x="600" y="285" color="#dec944"/>
+    <use href="#tube" x="800" y="310" color="#8da561"/><use href="#tube" x="1000" y="218" color="#218e82"/>
+    <use href="#tube" x="1200" y="129" color="#288cba"/><use href="#tube" x="1400" y="162" color="#3051a0"/>
+    <use href="#tube" x="1600" y="273" color="#825596"/><use href="#tube" x="1800" y="313" color="#b3526c"/>
+  </g>
+</svg>

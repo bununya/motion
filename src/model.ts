@@ -53,6 +53,8 @@ export const defaults = {
     Settings: "Mod+,",
   },
   page: style,
+  showBannerIcons: true,
+  bannerIconOverrides: {} as Record<string, boolean>,
   favorites: [] as string[],
   recent: [] as string[],
   last: {} as Record<string, string>,

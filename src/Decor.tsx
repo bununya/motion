@@ -255,6 +255,9 @@ const choices = art.map(([id, title, subject, y]) => ({
 }));
 const subjects = [
   "All subjects",
+  "Nature",
+  "Birds",
+  "Lab",
   "Math",
   "English",
   "History",
@@ -272,7 +275,6 @@ const subjects = [
   "Art",
   "PE",
   "Economics",
-  "Nature",
 ];
 type Decoration = Pick<Style, "cover" | "position" | "tint" | "mono">;
 export function CoverArt({ look }: { look: Decoration }) {
@@ -356,7 +358,7 @@ export function CoverLibrary({ p }: { p: Page }) {
       (subject === "All subjects" ||
         a.subject.split(" • ").includes(subject) ||
         (subject === "Science" &&
-          /science|Biology|Physics|Chemistry|Astronomy/i.test(a.subject))) &&
+          /science|Biology|Physics|Chemistry|Astronomy|\bLab\b/i.test(a.subject))) &&
       (a.title + " " + a.subject).toLowerCase().includes(q.toLowerCase()),
   );
   return (

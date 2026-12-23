@@ -50,12 +50,57 @@ try {
       }),
     ),
   );
-  assert.equal(await p.locator(".galleryGrid img").count(), 44);
+  assert.equal(await p.locator(".galleryGrid img").count(), 68);
   await shot("gallery");
+  const category = p.getByLabel("School subject");
+  await category.selectOption("Lab");
+  assert.equal(await p.locator(".galleryGrid img").count(), 9);
+  await click("Glassware Lab • Chemistry • Flasks");
+  await shot("lab");
+  await category.selectOption("Physics");
+  assert.ok((await p.locator(".galleryGrid img").count()) >= 12);
+  await click("Pendulum study Physics • Mechanics • Motion");
+  await shot("physics");
+  await category.selectOption("Nature");
+  assert.equal(await p.locator(".galleryGrid img").count(), 17);
+  await category.selectOption("Birds");
+  assert.equal(await p.locator(".galleryGrid img").count(), 4);
+  await click("Geese in flight Nature • Birds • Biology");
+  await shot("birds");
+  await click("Apply cover");
+  await p.reload();
+  await p.waitForSelector(".cover .artLayer");
+  const geese = await p.locator(".cover .artLayer").getAttribute("style");
+  assert.match(geese, /a87083\.jpg/);
+  assert.match(geese, /center 32%/);
+  const bigIcon = p.locator(".pageIcon");
+  const toggleIcon = () => click("Toggle banner icon");
+  await bigIcon.click({ button: "right" });
+  await shot("toggle");
+  await toggleIcon();
+  await bigIcon.waitFor({ state: "hidden" });
+  await p.reload();
+  await p.waitForSelector(".cover");
+  assert.equal(await bigIcon.count(), 0);
+  await p.locator(".cover").click({ button: "right" });
+  await toggleIcon();
+  await bigIcon.waitFor();
+  await click("Workspace settings");
+  await click("Pages");
+  await p.getByRole("switch", { name: "Show banner icons by default" }).click();
+  assert.equal(await bigIcon.count(), 0);
+  await p
+    .getByRole("switch", { name: "Show banner icon on this page" })
+    .click();
+  await bigIcon.waitFor();
+  await esc();
+  await click("Page menu");
+  await p.locator(".actions").getByText("Change cover").click();
   await click("Black & white");
   await p.getByLabel("School subject").selectOption("Biology");
   await p.getByText("Double helix", { exact: true }).click();
   await click("Apply cover");
+  await p.waitForSelector('.cover .artLayer[style*="helix"]');
   await p.reload();
   await p.waitForSelector(".cover .artLayer");
   assert.match(
@@ -101,7 +146,7 @@ try {
   assert.equal(await p.locator(".branch").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "Tab completion, nested page, searchable emoji, workspace colors, all 44 covers, pattern, reload, deletion guards and local reset passed.",
+    "Tab completion, nested page, searchable emoji, workspace colors, 68 covers, banner controls, pattern, reload, deletion guards and local reset passed.",
   );
 } catch (e) {
   await shot("failed");

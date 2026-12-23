@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 500">
+  <defs>
+    <radialGradient id="wash"><stop stop-color="#b5f2ef"/><stop offset="1" stop-color="#67ccc1"/></radialGradient>
+    <pattern id="cells" width="258" height="182" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+      <g fill="none" stroke="#397783" stroke-width="4">
+        <rect x="4" y="4" width="134" height="174" rx="35"/>
+        <rect x="147" y="-87" width="107" height="174" rx="29"/>
+        <rect x="147" y="95" width="107" height="174" rx="29"/>
+      </g>
+      <g fill="#277273">
+        <ellipse cx="92" cy="36" rx="18" ry="9"/><ellipse cx="42" cy="120" rx="10" ry="15"/>
+        <ellipse cx="105" cy="143" rx="16" ry="9"/><ellipse cx="183" cy="155" rx="9" ry="15"/>
+        <ellipse cx="222" cy="36" rx="11" ry="19"/><ellipse cx="185" cy="53" rx="9" ry="15"/>
+      </g>
+      <g fill="#214969" stroke="#ebffba" stroke-width="3">
+        <circle cx="57" cy="64" r="26"/><circle cx="219" cy="129" r="19"/>
+      </g>
+      <g fill="#a4e1b4"><circle cx="50" cy="59" r="7"/><circle cx="215" cy="133" r="5"/></g>
+    </pattern>
+    <g id="lens">
+      <circle r="222" fill="#265553" stroke="#e7e5ca" stroke-width="5"/>
+      <circle r="204" fill="url(#wash)"/><circle r="204" fill="url(#cells)"/>
+      <path d="M-190 0H-140M-165 8V-8M-150 8V-8M-180 8V-8" stroke="#fff" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect width="1800" height="500" fill="#102729"/>
+  <use href="#lens" transform="translate(195 250) rotate(-32)"/>
+  <use href="#lens" transform="translate(665 250) rotate(25)"/>
+  <use href="#lens" transform="translate(1135 250) rotate(75)"/>
+  <use href="#lens" transform="translate(1605 250) rotate(-52)"/>
+</svg>

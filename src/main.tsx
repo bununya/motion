@@ -400,7 +400,16 @@ function Overlay() {
   const m = app.modal,
     p = app.find(app.target);
   if (!m) return null;
-  if (["Spaces", "Menu", "Workspace pages", "Path", "Library"].includes(m))
+  if (
+    [
+      "Spaces",
+      "Menu",
+      "Banner icon",
+      "Workspace pages",
+      "Path",
+      "Library",
+    ].includes(m)
+  )
     return (
       <div
         className="layer"
@@ -410,7 +419,7 @@ function Overlay() {
       >
         {m === "Spaces" ? (
           <Spaces />
-        ) : m === "Menu" && p ? (
+        ) : (m === "Menu" || m === "Banner icon") && p ? (
           <Menu p={p} />
         ) : m === "Library" ? (
           <div className="pop library">

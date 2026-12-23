@@ -184,8 +184,8 @@ class Workspace {
     this.email = session?.user.email || "";
     const cache = await get<SettingsCache>(this.prefKey);
     if (cache) {
-      this.prefs = cache.prefs;
-      this.prefBase = cache.base;
+      this.prefs = { ...defaults, ...cache.prefs };
+      this.prefBase = { ...defaults, ...cache.base };
       this.prefRev = cache.rev;
     }
     let needsProfile = false;
@@ -331,11 +331,14 @@ class Workspace {
         });
       }
       const removed = new Set(this.pages.map((p) => p.id));
+      const bannerIconOverrides = { ...this.prefs.bannerIconOverrides };
+      for (const pageId of removed) delete bannerIconOverrides[pageId];
       const last = { ...this.prefs.last };
       delete last[id];
       this.prefs = {
         ...this.prefs,
         last,
+        bannerIconOverrides,
         recent: this.prefs.recent.filter((p) => !removed.has(p)),
         favorites: this.prefs.favorites.filter((p) => !removed.has(p)),
       };
@@ -364,6 +367,15 @@ class Workspace {
     this.savePrefs();
     this.emit();
   };
+  bannerIconVisible(id: string) {
+    return this.prefs.bannerIconOverrides[id] ?? this.prefs.showBannerIcons;
+  }
+  setBannerIcon(id: string, visible: boolean) {
+    const bannerIconOverrides = { ...this.prefs.bannerIconOverrides };
+    if (visible === this.prefs.showBannerIcons) delete bannerIconOverrides[id];
+    else bannerIconOverrides[id] = visible;
+    this.configure({ bannerIconOverrides });
+  }
   persist() {
     set(this.cacheKey, {
       pages: this.pages,

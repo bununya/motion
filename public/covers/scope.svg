@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 500">
+  <defs>
+    <pattern id="grid" width="100" height="100" x="0" y="50" patternUnits="userSpaceOnUse">
+      <path d="M0 100V0H100" fill="none" stroke="#5aa182" stroke-width="2" opacity=".55"/>
+      <path d="M20 0V5M40 0V5M60 0V5M80 0V5M0 20H5M0 40H5M0 60H5M0 80H5" stroke="#5aa182" stroke-width="2"/>
+    </pattern>
+    <pattern id="scan" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 0H5" stroke="#061915" stroke-opacity=".45" stroke-width="2"/>
+    </pattern>
+    <path id="signal" d="M-100 250H150V124H200V364H250V250H500V124H550V364H600V250H850V124H900V364H950V250H1200V124H1250V364H1300V250H1550V124H1600V364H1650V250H1900"/>
+    <path id="wave" d="M-100 250 Q-40 170 20 250T140 250T260 250T380 250T500 250T620 250T740 250T860 250T980 250T1100 250T1220 250T1340 250T1460 250T1580 250T1700 250T1820 250"/>
+  </defs>
+  <rect width="1800" height="500" fill="#071e1c"/><rect width="1800" height="500" fill="url(#grid)"/>
+  <g fill="none" stroke-linejoin="round">
+    <g stroke="#57ff96"><use href="#signal" stroke-width="20" opacity=".08"/><use href="#signal" stroke-width="10" opacity=".22"/><use href="#signal" stroke-width="4"/></g>
+    <g stroke="#ffcc64"><use href="#wave" stroke-width="18" opacity=".09"/><use href="#wave" stroke-width="8" opacity=".27"/><use href="#wave" stroke-width="4"/></g>
+  </g>
+  <rect width="1800" height="500" fill="url(#scan)"/>
+</svg>
