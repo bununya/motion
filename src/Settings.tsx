@@ -90,7 +90,7 @@ function Updates() {
   }, []);
   return (
     <>
-      <h3>Motion · v0.1.0</h3>
+      <h3>Motion · v0.1.1</h3>
       <p>An independent school notebook by Bununya.</p>
       <p className="muted">
         Windows Setup builds can download published releases from GitHub.

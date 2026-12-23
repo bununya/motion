@@ -138,3 +138,39 @@ test("trees, conflict copies and usernames", () => {
   );
   assert.equal(suggest("José", "Smith"), "jose.smith");
 });
+
+test("page calendars merge independently of notes and unrelated shared dates", () => {
+  const p = page("Physics");
+  const event = {
+    id: "one",
+    title: "Midterm",
+    date: "2027-03-11",
+    kind: "Test",
+    notes: "",
+  };
+  const second = { ...event, id: "two", title: "Lab" };
+  const withDate = { ...p, events: [event], updated: p.updated + 2 };
+  const edited = {
+    ...p,
+    blocks: [{ type: "paragraph", content: "Class notes" }],
+    updated: p.updated + 1,
+  };
+  assert.deepEqual(reconcile([p], [edited], [withDate]), [
+    { ...withDate, blocks: edited.blocks },
+  ]);
+  const merged = reconcile([p], [withDate], [{ ...p, events: [second] }]);
+  assert.deepEqual(merged[0].events, [second, event]);
+  assert.equal(merged.length, 1);
+  const deleted = { ...withDate, events: [] };
+  const added = { ...withDate, events: [event, second] };
+  assert.deepEqual(reconcile([withDate], [deleted], [added])[0].events, [
+    second,
+  ]);
+  const conflict = reconcile(
+    [withDate],
+    [deleted],
+    [{ ...withDate, events: [{ ...event, title: "Change" }] }],
+  );
+  assert.equal(conflict.length, 2);
+  assert.match(conflict[1].title, /conflict copy/);
+});

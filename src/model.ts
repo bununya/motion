@@ -92,6 +92,20 @@ export type Database = {
   pinned: string[];
   hidden: string[];
 };
+export const eventKinds = [
+  "Test",
+  "Quiz",
+  "Assignment",
+  "Project",
+  "Other",
+] as const;
+export type PageEvent = {
+  id: string;
+  title: string;
+  date: string;
+  kind: (typeof eventKinds)[number];
+  notes: string;
+};
 export type Page = {
   id: string;
   parent: string;
@@ -104,6 +118,7 @@ export type Page = {
   db?: Database;
   values: Record<string, string>;
   reminder?: string;
+  events?: PageEvent[];
 };
 export const uid = () => crypto.randomUUID() as string;
 export function page(title = "", parent = "", look = style, id = uid()): Page {
@@ -203,6 +218,38 @@ export function equal(a: any, b: any): boolean {
     keys.every((k) => Object.hasOwn(b, k) && equal(a[k], b[k]))
   );
 }
+// Merge independent entries and page edits. Divergent edits to the same
+// event use the normal conflict-copy path so neither version is lost.
+function mergeCalendar(
+  base: Page,
+  local: Page,
+  remote: Page,
+): Page | undefined {
+  const content = ({ events, updated, ...rest }: Page) => rest;
+  const mine = content(local),
+    theirs = content(remote),
+    prior = content(base);
+  const body = equal(mine, prior)
+    ? theirs
+    : equal(theirs, prior) || equal(mine, theirs)
+      ? mine
+      : undefined;
+  if (!body) return;
+  const index = (p: Page) => new Map((p.events ?? []).map((e) => [e.id, e]));
+  const before = index(base),
+    left = index(local),
+    right = index(remote);
+  const events: PageEvent[] = [];
+  for (const id of new Set([...right.keys(), ...left.keys()])) {
+    const a = left.get(id),
+      b = right.get(id),
+      old = before.get(id);
+    if (!equal(a, old) && !equal(b, old) && !equal(a, b)) return;
+    const chosen = equal(a, old) ? b : a;
+    if (chosen) events.push(chosen);
+  }
+  return { ...body, events, updated: Math.max(local.updated, remote.updated) };
+}
 export function reconcile(base: Page[], local: Page[], remote: Page[]) {
   const map = (arr: Page[]) => new Map(arr.map((p) => [p.id, p]));
   const [b, l, r] = [base, local, remote].map(map);
@@ -224,6 +271,18 @@ export function reconcile(base: Page[], local: Page[], remote: Page[]) {
     if (equal(theirs, prev)) {
       if (mine) result.push(mine);
       continue;
+    }
+    if (
+      prev &&
+      mine &&
+      theirs &&
+      (mine.events || theirs.events || prev.events)
+    ) {
+      const merged = mergeCalendar(prev, mine, theirs);
+      if (merged) {
+        result.push(merged);
+        continue;
+      }
     }
     if (theirs) result.push(theirs);
     const copy = mine || theirs!;

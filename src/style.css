@@ -351,14 +351,6 @@ kbd {
   font-weight: 600;
   gap: 7px;
 }
-.house {
-  padding: 3px;
-  background: #85848152;
-  fill: currentColor;
-  border-radius: 4px;
-  width: 20px !important;
-  height: 20px !important;
-}
 .branch {
   border-radius: var(--r);
   gap: 1px;
@@ -1781,4 +1773,168 @@ article.covered {
 .memberProfile > span {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.modal.large[aria-label="Page calendar"] {
+  width: min(1110px, 95vw);
+  gap: 16px;
+}
+.calendarPage {
+  font-weight: 600;
+  font-size: 1.08em;
+}
+.app .calendarAccess {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.calendarAccess svg {
+  flex: none;
+}
+.pageSchedule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 20px;
+}
+.pageSchedule .grid {
+  margin-bottom: 0;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.pageSchedule .day {
+  min-height: clamp(62px, 8.5vh, 96px);
+  cursor: pointer;
+}
+.pageSchedule .day .event,
+.pageSchedule .day .event:hover {
+  white-space: normal;
+  line-height: 1.35;
+}
+.pageSchedule .event span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+[data-kind] {
+  --mark: var(--accent);
+}
+[data-kind="Quiz"] {
+  --mark: #9871e9;
+}
+[data-kind="Test"] {
+  --mark: #ed725c;
+}
+[data-kind="Project"] {
+  --mark: #dc9c3c;
+}
+[data-kind="Assignment"] {
+  --mark: #2bb09e;
+}
+.day .event[data-kind] {
+  border-left: 3px solid var(--mark);
+  background: color-mix(in srgb, var(--mark) 17%, transparent);
+  border-radius: 4px;
+}
+.day .event[data-kind]:hover {
+  background: color-mix(in srgb, var(--mark) 30%, transparent);
+}
+.agenda {
+  border-left: 1px solid var(--line);
+  padding: 6px 0 0 16px;
+  max-height: 62vh;
+  overflow: auto;
+}
+.agenda strong {
+  display: block;
+  margin: 0 6px 12px;
+}
+.agenda > small {
+  padding: 6px;
+}
+.agenda button {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 9px 6px;
+}
+.agenda button small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.agenda button small::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.pageEventForm,
+.pageEventForm label {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.pageEventForm label {
+  gap: 6px;
+  font-weight: 520;
+}
+.eventFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.app .pageEventForm :is(input, select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 9px 10px;
+}
+.pageEventForm textarea {
+  resize: vertical;
+}
+@media (max-width: 880px) {
+  .pageSchedule {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .agenda {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .pageSchedule .grid {
+    min-width: 0;
+  }
+  .pageSchedule .day {
+    padding: 2px;
+  }
+  .pageSchedule .day button {
+    padding: 1px 3px;
+  }
+}
+@media (max-width: 550px) {
+  .pageSchedule .event span {
+    font-size: 0;
+    line-height: 0;
+  }
+  .pageSchedule .day .event[data-kind] {
+    min-height: 10px;
+    border-left: none;
+    background: var(--mark);
+  }
+  .pageSchedule .grid small {
+    font-size: 11px;
+  }
+  .eventFields {
+    grid-template-columns: 1fr;
+  }
 }

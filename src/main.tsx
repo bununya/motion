@@ -33,7 +33,7 @@ import { Label, Icon, Modal, Btn, Row, drag } from "./ui";
 import { WorkspaceForm, DeleteWorkspace, Settings, shortcut } from "./Settings";
 import { Sheet, Home, Picker, Menu, menu } from "./Pages";
 import { Page, ancestors, noteText } from "./model";
-import { Calendar, Tasks, tasks } from "./Calendar";
+import { Calendar, PageCalendar, Tasks, tasks, day } from "./Calendar";
 
 function Tree({
   p,
@@ -109,9 +109,25 @@ function Tree({
 }
 function Sidebar({ toggle }: { toggle: () => void }) {
   const s = app.prefs.sidebar;
-  const upcoming = tasks()
-    .filter((t) => t.date && !t.done)
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const today = day(new Date());
+  const upcoming = [
+    ...tasks()
+      .filter((t) => !t.done && t.date >= today)
+      .map((t) => ({
+        date: t.date,
+        name: t.name,
+        open: () => app.show("Calendar"),
+      })),
+    ...app.visible.flatMap((p) =>
+      (p.events ?? [])
+        .filter((e) => e.date >= today)
+        .map((e) => ({
+          date: e.date,
+          name: e.kind + " · " + e.title,
+          open: () => app.show("Page calendar", p.id, e.id),
+        })),
+    ),
+  ].sort((a, b) => a.date.localeCompare(b.date))[0];
   const [fold, F] = useState<string[]>([]);
   const pending = app.account?.spaces.some((s) => !s.accepted);
   return (
@@ -157,7 +173,7 @@ function Sidebar({ toggle }: { toggle: () => void }) {
       <div className="tree">
         <small>Upcoming events</small>
         {upcoming ? (
-          <button onClick={() => app.show("Calendar")}>
+          <button onClick={upcoming.open}>
             <CalendarDays />
             <span className="cut">{upcoming.name}</span>
             <i />
@@ -211,7 +227,6 @@ function Sidebar({ toggle }: { toggle: () => void }) {
                         }
                         onClick={() => app.show("Spaces")}
                       >
-                        <House className="house" />
                         <Icon value={app.space.icon} size={13} />
                         <span className="cut">{app.space.name}</span>
                       </button>
@@ -435,7 +450,7 @@ function Overlay() {
         ) : (
           <div className="pop path">
             <button onClick={() => app.show("Spaces")}>
-              <House />
+              <Icon value={app.space.icon} size={16} />
               {app.space.name}
               <i />
               <Check />
@@ -460,6 +475,13 @@ function Overlay() {
       </Modal>
     );
   if (m === "Settings") return <Settings />;
+  if (m === "Page calendar") {
+    return p && app.visible.includes(p) ? (
+      <PageCalendar key={p.id} page={p} />
+    ) : (
+      <Modal title="Page calendar">This page is no longer available.</Modal>
+    );
+  }
   if (m === "Delete workspace") return <DeleteWorkspace />;
   if (m === "Profile" || m === "Reset password") return <Account />;
   if (

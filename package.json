@@ -3,7 +3,7 @@
   "productName": "Motion",
   "description": "An independent offline block notebook for school",
   "author": "Bununya",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "main": "desktop/main.cjs",
   "type": "module",

@@ -18,7 +18,7 @@ import {
   Plus,
   Ellipsis,
   Building2,
-  House,
+  CalendarDays,
   PenLine,
   MoreHorizontal,
   Maximize2,
@@ -148,6 +148,11 @@ export function Menu({ p }: { p: Page }) {
       ["Reminder", Bell, () => app.show("Reminder", p.id)],
     );
   if (!p.locked) actions.push(["Move to Trash", Trash2, () => app.trash(p.id)]);
+  actions.unshift([
+    "Page calendar",
+    CalendarDays,
+    () => app.show("Page calendar", p.id),
+  ]);
   return (
     <div className="pop actions" style={{ top: anchor.y, left: anchor.x }}>
       <div className="search row">
@@ -243,14 +248,13 @@ function WorkspaceTrail() {
           app.show("Workspace pages");
         }}
       >
-        <House className="house" />
         <Icon value={app.space.icon} size={14} />
         <span className="cut">{app.space.name}</span>
       </button>
       {hover && !app.modal && (
         <div className="pop trailMenu" onMouseEnter={() => later(true)}>
           <button onClick={() => app.show("Spaces")}>
-            <House className="house" />
+            <Icon value={app.space.icon} size={16} />
             <b>{app.space.name}</b>
           </button>
           {app.visible
@@ -330,6 +334,12 @@ export function Header({ p, peek = false }: { p?: Page; peek?: boolean }) {
           <small className="edited">
             Edited {dateLabel(p.updated, app.prefs.preferences)}
           </small>
+          <Btn
+            title="Page calendar"
+            onClick={() => app.show("Page calendar", p.id)}
+          >
+            <CalendarDays />
+          </Btn>
           <button onClick={() => app.show("Share")}>
             <Building2 />
             Share

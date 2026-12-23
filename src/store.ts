@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
   Page,
+  PageEvent,
   Prefs,
   defaults,
   page,
@@ -113,6 +114,7 @@ class Workspace {
   peekMode = "Side panel";
   modal = "";
   target = "";
+  calendarEvent = "";
   message = "";
   syncStatus = "";
   version = 0;
@@ -147,9 +149,10 @@ class Workspace {
     }, 4200);
   };
   error = (e: any) => this.toast(e?.message || String(e));
-  show = (name = "", target = "") => {
+  show = (name = "", target = "", eventId = "") => {
     this.modal = name;
     this.target = target;
+    this.calendarEvent = eventId;
     this.emit();
   };
   get prefKey() {
@@ -398,6 +401,28 @@ class Workspace {
       ),
     );
   };
+  // Page locks protect the document. The calendar stays editable by members.
+  updateEvent(pageId: string, original?: PageEvent, next?: PageEvent) {
+    const p = this.visible.find((x) => x.id === pageId);
+    if (!p) return false;
+    const events = [...(p.events ?? [])];
+    if (original) {
+      const index = events.findIndex((e) => e.id === original.id);
+      if (index < 0 || !equal(events[index], original)) {
+        this.toast("This event changed. Reopen it to see the latest version.");
+        return false;
+      }
+      if (next) events[index] = next;
+      else events.splice(index, 1);
+    } else if (next) events.push(next);
+    else return false;
+    this.commit(
+      this.pages.map((x) =>
+        x === p ? { ...x, events, updated: Date.now() } : x,
+      ),
+    );
+    return true;
+  }
   go = (id: string, route = true) => {
     if (id && !this.visible.some((p) => p.id === id)) return;
     this.active = id;

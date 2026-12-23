@@ -6,10 +6,13 @@ import {
   Plus,
   ExternalLink,
   RefreshCw,
+  Users,
+  Monitor,
+  Trash2,
 } from "lucide-react";
-import { app, cloud } from "./store";
-import { Page, flatten, textOf, uid, page } from "./model";
-import { Btn, Label, Row } from "./ui";
+import { app, cloud, localSpace } from "./store";
+import { Page, PageEvent, eventKinds, flatten, textOf, uid } from "./model";
+import { Btn, Modal, Row, Label } from "./ui";
 
 export const day = (d: Date) =>
   [
@@ -292,19 +295,251 @@ type Entry = {
   open: () => void;
   move?: (date: string) => void;
   end?: string;
+  kind?: PageEvent["kind"];
+  key?: string;
 };
+function eventEntry(page: Page, event: PageEvent): Entry {
+  return {
+    key: page.id + "/" + event.id,
+    name: event.kind + " · " + event.title + " · " + (page.title || "Untitled"),
+    date: event.date,
+    kind: event.kind,
+    open: () => app.show("Page calendar", page.id, event.id),
+  };
+}
+
+export function PageCalendar({ page }: { page: Page }) {
+  const events = [...(page.events ?? [])].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
+  );
+  const initial = events.find((e) => e.id === app.calendarEvent);
+  const [focus, setFocus] = useState(initial?.date ?? day(new Date()));
+  const [editing, setEditing] = useState<{
+    original?: PageEvent;
+    draft: PageEvent;
+  } | null>(initial ? { original: initial, draft: initial } : null);
+  const [deleting, setDeleting] = useState(false);
+  const closeEditor = () => {
+    setEditing(null);
+    setDeleting(false);
+  };
+  const open = (event: PageEvent) =>
+    setEditing({ original: event, draft: event });
+  const add = (date: string) =>
+    setEditing({
+      draft: { id: uid(), title: "", kind: "Test", date, notes: "" },
+    });
+  const shared = app.space !== localSpace;
+  const today = day(new Date());
+  const pageLabel = (
+    <div className="row calendarPage">
+      <Label p={page} />
+    </div>
+  );
+  const access = (
+    <small className="calendarAccess">
+      {shared ? <Users /> : <Monitor />}
+      {shared
+        ? "Everyone with access to this page can edit these dates."
+        : "Saved on this device. Sync the workspace to share dates."}
+    </small>
+  );
+  if (editing) {
+    const { original, draft } = editing;
+    const change = (patch: Partial<PageEvent>) =>
+      setEditing({ ...editing, draft: { ...draft, ...patch } });
+    return (
+      <Modal title={original ? "Edit event" : "New event"} close={closeEditor}>
+        {pageLabel}
+        <form
+          className="pageEventForm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.title.trim() || !draft.date || deleting) return;
+            if (
+              app.updateEvent(page.id, original, {
+                ...draft,
+                title: draft.title.trim(),
+                notes: draft.notes.trim(),
+              })
+            ) {
+              setFocus(draft.date);
+              closeEditor();
+            }
+          }}
+        >
+          <label>
+            Event name
+            <input
+              autoFocus
+              required
+              maxLength={160}
+              placeholder="e.g. Chapter 4 quiz"
+              value={draft.title}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          </label>
+          <div className="eventFields">
+            <label>
+              Type
+              <select
+                value={draft.kind}
+                onChange={(e) =>
+                  change({ kind: e.target.value as PageEvent["kind"] })
+                }
+              >
+                {eventKinds.map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Date
+              <input
+                type="date"
+                min="1000-01-01"
+                max="9999-12-31"
+                required
+                value={draft.date}
+                onChange={(e) => change({ date: e.target.value })}
+              />
+            </label>
+          </div>
+          <label>
+            Notes
+            <textarea
+              rows={3}
+              maxLength={2000}
+              placeholder="Topics, room or materials to bring"
+              value={draft.notes}
+              onChange={(e) => change({ notes: e.target.value })}
+            />
+          </label>
+          {access}
+          {deleting ? (
+            <>
+              <strong>
+                Remove this event from the page calendar
+                {shared ? " for everyone" : ""}?
+              </strong>
+              <div className="row">
+                <i />
+                <button type="button" onClick={() => setDeleting(false)}>
+                  Keep event
+                </button>
+                <button
+                  type="button"
+                  className="destructive"
+                  onClick={() => {
+                    if (app.updateEvent(page.id, original)) closeEditor();
+                  }}
+                >
+                  Confirm delete
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="row">
+              {original && (
+                <Btn
+                  type="button"
+                  className="destructive"
+                  title="Delete event"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 /> Delete
+                </Btn>
+              )}
+              <i />
+              <button type="button" onClick={closeEditor}>
+                Cancel
+              </button>
+              <button
+                className="primary"
+                disabled={!draft.title.trim() || !draft.date}
+              >
+                {original ? "Save changes" : "Add event"}
+              </button>
+            </div>
+          )}
+        </form>
+      </Modal>
+    );
+  }
+  const upcoming = events.filter((e) => e.date >= today);
+  const rows = events.map((event) => ({
+    ...eventEntry(page, event),
+    name: event.kind + " · " + event.title,
+    open: () => open(event),
+    move: (date: string) => app.updateEvent(page.id, event, { ...event, date }),
+  }));
+  return (
+    <Modal title="Page calendar" wide>
+      <div className="row">
+        <div className="grow">
+          {pageLabel}
+          {access}
+        </div>
+        <button className="primary" onClick={() => add(focus)}>
+          <Plus />
+          New event
+        </button>
+      </div>
+      <div className="pageSchedule">
+        <Calendar
+          rows={rows}
+          create={add}
+          initialDate={focus}
+          onMonth={setFocus}
+        />
+        <div className="agenda">
+          <strong>Upcoming</strong>
+          {!upcoming.length && (
+            <small>Pick a day to add a test, quiz or deadline.</small>
+          )}
+          {upcoming.map((event) => (
+            <button
+              key={event.id}
+              data-kind={event.kind}
+              onClick={() => open(event)}
+            >
+              <small>
+                {new Date(event.date + "T12:00").toLocaleDateString(
+                  app.prefs.preferences.lang,
+                  { month: "short", day: "numeric", year: "numeric" },
+                )}{" "}
+                · {event.kind}
+              </small>
+              <span>{event.title}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}
 export function Calendar({
   rows,
   create,
+  initialDate,
+  onMonth,
 }: {
   rows?: Entry[];
   create?: (date: string) => void;
+  initialDate?: string;
+  onMonth?: (date: string) => void;
 }) {
-  const [date, D] = useState(new Date()),
+  const [date, setDate] = useState(() =>
+      initialDate ? new Date(initialDate + "T12:00") : new Date(),
+    ),
     [adding, setAdding] = useState(""),
     [events, E] = useState<Entry[]>([]),
     [error, err] = useState(""),
     [refresh, R] = useState(0);
+  function D(next: Date) {
+    setDate(next);
+    onMonth?.(day(next));
+  }
   const y = date.getFullYear(),
     m = date.getMonth(),
     pref = app.prefs.preferences,
@@ -317,6 +552,9 @@ export function Calendar({
   const from = day(days[0]),
     until = shift(day(days[41]), 1);
   const entries: Entry[] = rows || [
+    ...app.visible.flatMap((p) =>
+      (p.events ?? []).map((event) => eventEntry(p, event)),
+    ),
     ...tasks()
       .filter((t) => !t.done && t.date)
       .map((t) => ({
@@ -430,10 +668,20 @@ export function Calendar({
             <div
               className={"day " + (d.getMonth() !== m ? "dim" : "")}
               key={key}
+              onClick={
+                create
+                  ? (e) => {
+                      if (e.target === e.currentTarget) create(key);
+                    }
+                  : undefined
+              }
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 const i = e.dataTransfer.getData("entry");
-                if (i) entries[+i]?.move?.(key);
+                if (i)
+                  entries
+                    .find((t, index) => (t.key ?? String(index)) === i)
+                    ?.move?.(key);
               }}
             >
               <button
@@ -451,10 +699,11 @@ export function Calendar({
                   (key === t.date ||
                     (t.end && key > t.date && key < t.end)) && (
                     <button
-                      key={i}
+                      key={t.key ?? i}
+                      data-kind={t.kind}
                       draggable={!!t.move}
                       onDragStart={(e) =>
-                        e.dataTransfer.setData("entry", String(i))
+                        e.dataTransfer.setData("entry", t.key ?? String(i))
                       }
                       className="event"
                       title={t.name}

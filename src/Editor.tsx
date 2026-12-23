@@ -283,6 +283,12 @@ export function Editor({ p }: { p: Page }) {
         "Open the calendar",
         show("Calendar"),
       ),
+      custom(
+        "Page calendar",
+        <CalendarDays />,
+        "View shared dates for this page",
+        show("Page calendar"),
+      ),
       custom("Reminder", <Bell />, "Set a page reminder", show("Reminder")),
       custom(
         "Today",
@@ -345,6 +351,7 @@ export function Editor({ p }: { p: Page }) {
       task: ["todo", "checkbox", "newtask", "checklist"],
       tasks: ["mytasks", "tasklist"],
       calendar: ["cal", "schedule"],
+      pagecalendar: ["pagecal", "sharedcalendar", "quiz", "test"],
       database: ["db", "newdatabase", "newdb"],
       linkeddatabase: ["linkdb"],
       linktopage: ["pagelink"],
